@@ -1,0 +1,33 @@
+# Node / Vite
+node_modules/
+Web/dist/
+*.log
+
+# Blender backups and caches
+*.blend1
+*.blend2
+__pycache__/
+
+# OS / editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Local secrets
+.env
+.env.*
+
+# Painting photos and permission letters stay local: the repository is public (D11)
+Sources/Paintings/*
+!Sources/Paintings/.gitkeep
+Sources/Permissions/*
+!Sources/Permissions/.gitkeep
+
+# Local copies of painting photos for the target compiler
+Web/tools/input/
+
+# The public repository is English only: documents stay on the local machine (D13)
+*.md
+Docs/

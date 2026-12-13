@@ -1,0 +1,23 @@
+{
+  "name": "liblib-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "validate": "node scripts/validate-data.mjs",
+    "check": "node scripts/validate-data.mjs && vite build",
+    "qr": "node scripts/make-qr.mjs"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "2.3.0",
+    "qrcode": "1.5.4",
+    "vite": "8.4.2"
+  },
+  "dependencies": {
+    "@google/model-viewer": "4.4.0",
+    "mind-ar": "1.2.5",
+    "three": "0.183.2"
+  }
+}

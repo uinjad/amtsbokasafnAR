@@ -1,0 +1,16 @@
+{
+  "siteTitle": "Hús á Akureyri [DRÖG]",
+  "listTitle": "Hús á Akureyri [DRÖG]",
+  "notFound": "Húsið fannst ekki [DRÖG]",
+  "modelAlt": "Þrívíddarlíkan [DRÖG]",
+  "modelError": "Ekki tókst að hlaða líkanið [DRÖG]",
+  "arTitle": "Skoða í AR",
+  "viewInAr": "Skoða í AR",
+  "back": "Til baka",
+  "arIntro": "Beindu myndavélinni að málverki og húsið birtist fyrir framan það. [DRÖG]",
+  "arStart": "Byrja [DRÖG]",
+  "arLoading": "Hleð… [DRÖG]",
+  "arHint": "Beindu myndavélinni að málverkinu [DRÖG]",
+  "arCameraError": "Ekki fékkst aðgangur að myndavélinni. [DRÖG]",
+  "arToList": "Skoða lista yfir hús [DRÖG]"
+}

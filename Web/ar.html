@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="is">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title></title>
+  </head>
+  <body>
+    <main id="ar-intro">
+      <a href="index.html" class="back ar-back"></a>
+      <h1 id="page-title"></h1>
+      <p id="ar-intro-text"></p>
+      <button id="ar-start" type="button" class="ar-start"></button>
+    </main>
+    <div id="ar-view" class="ar-view" hidden>
+      <div id="ar-container" class="ar-container"></div>
+      <a href="index.html" class="ar-back ar-overlay-back"></a>
+      <p id="ar-loading" class="ar-message hidden"></p>
+      <p id="ar-hint" class="ar-message hidden"></p>
+      <p id="ar-status" class="ar-message ar-status" role="alert" hidden></p>
+    </div>
+    <script type="module" src="./src/pages/ar.js"></script>
+  </body>
+</html>
