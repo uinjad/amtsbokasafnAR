@@ -16,14 +16,15 @@ export const PLACEMENT = {
   standTop: 0.9,
 };
 
-// MindAR tracking settings. Start values are the library defaults from the
-// MindAR docs ("Tracking Config"). If the exhibit jitters, the docs suggest
-// lowering both, e.g. filterMinCF 0.0001 and filterBeta 0.001 (more lag).
+// MindAR tracking settings, a One Euro filter on the anchor pose (MindAR docs,
+// "Tracking Config"). Lower filterMinCF means less jitter; higher filterBeta
+// means less lag behind the camera. The library defaults (0.001 and 1000)
+// jittered visibly on an iPhone; these are the values the docs suggest for that.
 export const TRACKING = {
   imageTargetSrc: 'targets/test.mind', // temporary test target, see Architecture.md
   maxTrack: 1,
-  filterMinCF: 0.001,
-  filterBeta: 1000,
+  filterMinCF: 0.0001,
+  filterBeta: 0.001,
 };
 
 export const STAND_MODEL = 'models/stand.glb';
