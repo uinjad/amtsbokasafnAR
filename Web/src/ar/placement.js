@@ -17,14 +17,15 @@ export const PLACEMENT = {
 };
 
 // MindAR tracking settings, a One Euro filter on the anchor pose (MindAR docs,
-// "Tracking Config"). Lower filterMinCF means less jitter; higher filterBeta
-// means less lag behind the camera. The library defaults (0.001 and 1000)
-// jittered visibly on an iPhone; these are the values the docs suggest for that.
+// "Tracking Config"). MindAR measures time in milliseconds, so filterMinCF 0.001
+// means a 1 Hz cutoff at rest. Lower filterMinCF means less jitter; higher
+// filterBeta means less lag while the phone moves. Tried on an iPhone:
+// 0.001 / 1000 (library defaults) jittered, 0.0001 / 0.001 lagged badly.
 export const TRACKING = {
   imageTargetSrc: 'targets/test.mind', // temporary test target, see Architecture.md
   maxTrack: 1,
-  filterMinCF: 0.0001,
-  filterBeta: 0.001,
+  filterMinCF: 0.001,
+  filterBeta: 0.01,
 };
 
 export const STAND_MODEL = 'models/stand.glb';
