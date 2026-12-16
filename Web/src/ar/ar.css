@@ -32,12 +32,22 @@
   border-radius: 2rem;
 }
 
-.ar-message {
+/* Messages and the variant switch, stacked so they never cover each other. */
+.ar-bottom {
   position: absolute;
   right: 1rem;
   bottom: 1.5rem;
   left: 1rem;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ar-message {
+  box-sizing: border-box;
+  width: 100%;
   margin: 0;
   padding: 0.75rem 1rem;
   text-align: center;
@@ -52,5 +62,7 @@
 }
 
 .ar-status a {
+  display: block;
+  padding: 0.6rem 0;
   color: inherit;
 }

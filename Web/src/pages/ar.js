@@ -1,7 +1,11 @@
 import '../styles/main.css';
 import '../ar/ar.css';
-import houses from '../data/buildings.json';
+import { houses, isAvailable, variantsOf } from '../data/houses.js';
 import { setPageHeading, t } from '../i18n/index.js';
+import { createVariantSwitch } from '../variant-switch.js';
+
+// Without a recognised image for this long, the visitor gets another way in.
+const NOT_FOUND_DELAY_MS = 15_000;
 
 setPageHeading('arTitle');
 
@@ -9,22 +13,54 @@ const intro = document.getElementById('ar-intro');
 const view = document.getElementById('ar-view');
 const startButton = document.getElementById('ar-start');
 const status = document.getElementById('ar-status');
+const switchSlot = document.getElementById('ar-switch');
 
 startButton.textContent = t('arStart');
 document.getElementById('ar-intro-text').textContent = t('arIntro');
 document.getElementById('ar-hint').textContent = t('arHint');
 document.getElementById('ar-loading').textContent = t('arLoading');
-for (const link of document.querySelectorAll('.ar-back')) link.textContent = t('back');
+for (const back of document.querySelectorAll('.ar-back')) back.textContent = t('back');
+
+const tracked = houses.filter((house) => house.targetIndex !== null && isAvailable(house));
+
+function link(href, textContent) {
+  return Object.assign(document.createElement('a'), { href, textContent });
+}
+
+// House pages work without the camera. One link per building: its other states
+// are one tap away there. With many buildings the list is the shorter way.
+function fallbackLinks() {
+  const buildings = tracked.filter((house) => {
+    const first = variantsOf(house).find((variant) => tracked.includes(variant)) ?? house;
+    return first === house;
+  });
+  const direct = buildings.length > 3 ? [] : buildings;
+  return [
+    ...direct.map((house) => link(`house.html?id=${encodeURIComponent(house.id)}`, house.title)),
+    link('index.html', t('arToList')),
+  ];
+}
 
 function showStatus(message) {
-  status.replaceChildren(
-    document.createTextNode(`${message} `),
-    Object.assign(document.createElement('a'), { href: 'index.html', textContent: t('arToList') }),
-  );
+  const text = Object.assign(document.createElement('span'), { textContent: message });
+  status.replaceChildren(text, ...fallbackLinks());
   status.hidden = false;
 }
 
-const tracked = houses.filter((house) => house.targetIndex !== null);
+let notFoundTimer = null;
+
+function waitForImage() {
+  clearTimeout(notFoundTimer);
+  notFoundTimer = setTimeout(() => showStatus(t('arNotFound')), NOT_FOUND_DELAY_MS);
+}
+
+// One switch per recognised image, so each keeps the state the visitor chose.
+const switches = new Map();
+
+function showSwitch(house) {
+  const element = switches.get(house.id);
+  switchSlot.replaceChildren(...(element ? [element] : []));
+}
 
 // iOS opens the camera only after a user gesture, hence the start button.
 startButton.addEventListener('click', async () => {
@@ -33,11 +69,13 @@ startButton.addEventListener('click', async () => {
   view.hidden = false;
   const onCameraError = (error) => {
     console.error('AR could not start', error);
+    clearTimeout(notFoundTimer);
     document.getElementById('ar-loading').classList.add('hidden');
     document.getElementById('ar-hint').classList.add('hidden');
     showStatus(t('arCameraError'));
   };
   try {
+    waitForImage(); // runs from here, so a stalled start also shows the way out
     // Loaded on demand: the tracker and its ML runtime are large.
     const { startAr } = await import('../ar/scene.js');
     await startAr({
@@ -46,6 +84,16 @@ startButton.addEventListener('click', async () => {
       loadingSelector: '#ar-loading',
       scanningSelector: '#ar-hint',
       onCameraError,
+      onFound: (house) => {
+        clearTimeout(notFoundTimer);
+        status.hidden = true;
+        showSwitch(house);
+      },
+      onLost: waitForImage,
+      onExhibit: (house, exhibit) => {
+        switches.set(house.id, createVariantSwitch(house, exhibit));
+        showSwitch(house);
+      },
       onModelError: (house, error) => {
         console.error(`Model for ${house.id} failed to load`, error);
         showStatus(t('modelError'));

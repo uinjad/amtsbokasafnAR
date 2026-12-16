@@ -31,3 +31,12 @@ Web/tools/input/
 # The public repository is English only: documents stay on the local machine (D13)
 *.md
 Docs/
+
+# Author reference archive (plans, scans, book pages): rights are not ours, stays local
+BuildingsPlan/
+
+# Check renders, reproducible from the models
+Blender/Renders/
+
+# Working files for AI texturing, reproducible by make_meshy_kit.py
+Meshy/

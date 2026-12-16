@@ -1,6 +1,6 @@
 import '../styles/main.css';
-import houses from '../data/buildings.json';
-import { setPageHeading } from '../i18n/index.js';
+import { houses, isAvailable } from '../data/houses.js';
+import { setPageHeading, t } from '../i18n/index.js';
 
 setPageHeading('listTitle');
 
@@ -15,11 +15,19 @@ for (const house of houses) {
   years.className = 'years';
   years.textContent = house.years;
 
-  const link = document.createElement('a');
-  link.href = `house.html?id=${encodeURIComponent(house.id)}`;
-  link.append(address, years);
-
   const item = document.createElement('li');
-  item.append(link);
+  if (isAvailable(house)) {
+    const link = document.createElement('a');
+    link.href = `house.html?id=${encodeURIComponent(house.id)}`;
+    link.append(address, years);
+    item.append(link);
+  } else {
+    const badge = document.createElement('span');
+    badge.className = 'coming-soon';
+    badge.textContent = t('comingSoon');
+    address.append(badge);
+    item.className = 'coming';
+    item.append(address, years);
+  }
   list.append(item);
 }

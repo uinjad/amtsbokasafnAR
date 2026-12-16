@@ -37,6 +37,21 @@ h1 {
   text-decoration: none;
 }
 
+.house-list .coming {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #8886;
+  opacity: 0.7;
+}
+
+.coming-soon {
+  display: block;
+  font-size: 0.9rem;
+}
+
 .address {
   font-size: 1.15rem;
 }
@@ -79,4 +94,33 @@ model-viewer {
 
 .plaque p {
   margin: 0.25rem 0;
+}
+
+.variant-switch {
+  display: flex;
+  width: max-content;
+  margin: 0.75rem auto 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #8886;
+  border-radius: 2rem;
+}
+
+.variant-switch button {
+  min-width: 5.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  color: #111;
+  background: none;
+  border: 0;
+}
+
+.variant-switch button[aria-pressed='true'] {
+  color: #fff;
+  background: #313233;
+}
+
+.variant-switch[aria-busy='true'] {
+  opacity: 0.7;
 }

@@ -1,0 +1,15 @@
+{
+  "note": "Drawings on the labels. Dimensions in metres come from Docs/Content/Measurements; `from`/`to` are model coordinates along the facade.",
+  "laxdalshus": {
+    "views": [
+      {"side": "east", "caption": "AUSTURHLIÐ", "width": {"from": -6.73, "to": 6.73, "text": "13,45"}},
+      {"side": "north", "caption": "NORÐURGAFL", "width": {"from": -3.18, "to": 3.18, "text": "6,35"}}
+    ]
+  },
+  "brekkugata-17": {
+    "views": [{"side": "east", "caption": "AUSTURHLIÐ", "width": {"from": -27.5, "to": 2.9, "text": "30,40"}}]
+  },
+  "brekkugata-17-2004": {
+    "views": [{"side": "east", "caption": "AUSTURHLIÐ", "width": {"from": -27.5, "to": 25.1, "text": "52,60"}}]
+  }
+}

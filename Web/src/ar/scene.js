@@ -1,11 +1,14 @@
-import { Box3, DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
+import { DirectionalLight, Group, HemisphereLight } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
-import { PLACEMENT, STAND_MODEL, TRACKING } from './placement.js';
+import { variantsOf } from '../data/houses.js';
+import { STAND, houseScale } from '../exhibit.js';
+import { TRACKING, placeExhibit } from './placement.js';
+import { createPlaqueTexture } from './plaque.js';
 
 let loader = null;
-let standPromise = null;
+const models = new Map();
 
 function getLoader() {
   if (!loader) {
@@ -17,32 +20,70 @@ function getLoader() {
   return loader;
 }
 
+// Every file is downloaded once; a failed download can be tried again.
 function loadModel(path) {
-  return getLoader()
-    .loadAsync(path)
-    .then((gltf) => gltf.scene);
-}
-
-// The stand is shared by every house: download it once, clone it per anchor.
-function loadStand() {
-  standPromise ??= loadModel(STAND_MODEL);
-  return standPromise.then((stand) => stand.clone());
+  if (!models.has(path)) {
+    const model = getLoader()
+      .loadAsync(path)
+      .then((gltf) => gltf.scene);
+    model.catch(() => models.delete(path));
+    models.set(path, model);
+  }
+  return models.get(path);
 }
 
 // Stand with the house on top, base centred on the origin, front towards +Z.
-async function buildExhibit(house, aspect) {
-  const [stand, model] = await Promise.all([loadStand(), loadModel(house.model)]);
+// `load(house)` prepares another state of the building, `show(house)` puts it in
+// exactly the same place and rewrites the plaque.
+async function buildExhibit(house, aspect, maxAnisotropy) {
+  const [standModel] = await Promise.all([loadModel(STAND.model), loadModel(house.model)]);
+  const group = new Group();
+  const stand = standModel.clone(); // shared by all exhibits
+  group.add(stand);
+  placeExhibit(group, aspect);
 
-  model.scale.setScalar(PLACEMENT.houseScale);
-  model.position.y = PLACEMENT.standTop;
+  // Typed text needs its own material: clones share the original one.
+  const plaque = stand.getObjectByName(STAND.plaqueMesh);
+  const background = plaque.material.color.getStyle();
+  plaque.material = plaque.material.clone();
+  plaque.material.color.set(0xffffff);
 
-  const exhibit = new Group();
-  exhibit.add(stand, model);
+  const states = new Map();
 
-  const houseSize = new Box3().setFromObject(model).getSize(new Vector3());
-  exhibit.scale.setScalar(PLACEMENT.houseWidth / houseSize.x);
-  exhibit.position.set(0, -aspect / 2, PLACEMENT.standOffsetZ);
-  return exhibit;
+  async function load(state) {
+    if (states.has(state.id)) return;
+    const model = (await loadModel(state.model)).clone();
+    model.scale.setScalar(houseScale(state));
+    model.position.y = STAND.height;
+    const parts = [model];
+    let texture = null;
+    if (state.plaque) {
+      const drawing = (await loadModel(state.plaque)).clone();
+      drawing.traverse(({ material }) => {
+        if (material?.map) material.map.anisotropy = maxAnisotropy; // seen at a low angle
+      });
+      parts.push(drawing);
+    } else {
+      texture = createPlaqueTexture(state, background);
+      texture.anisotropy = maxAnisotropy;
+    }
+    states.set(state.id, { parts, texture });
+  }
+
+  let shown = [];
+  function show(state) {
+    const { parts, texture } = states.get(state.id);
+    group.remove(...shown);
+    shown = parts;
+    group.add(...parts);
+    plaque.visible = texture !== null; // a drawn plaque covers the blank sheet
+    plaque.material.map = texture;
+    plaque.material.needsUpdate = true;
+  }
+
+  await load(house);
+  show(house);
+  return { group, load, show };
 }
 
 function addLights(scene) {
@@ -75,7 +116,10 @@ function watchCameraSize(mindar, onError) {
     restarting = true;
     try {
       mindar.stop();
-      for (const anchor of mindar.anchors) anchor.group.visible = anchor.visible = false;
+      for (const anchor of mindar.anchors) {
+        if (anchor.visible) anchor.onTargetLost();
+        anchor.group.visible = anchor.visible = false;
+      }
       await mindar.start();
       watchVideo();
     } catch (error) {
@@ -100,7 +144,8 @@ function watchCameraSize(mindar, onError) {
 
 /**
  * Starts the camera and tracking. Models are downloaded only when their
- * painting is recognised for the first time.
+ * image is recognised for the first time. `onFound(house)` and `onLost()` follow
+ * the tracking; `onExhibit(house, exhibit)` reports an exhibit put on the stand.
  * Resolves once tracking runs; rejects if the camera cannot be opened.
  */
 export async function startAr({
@@ -108,6 +153,9 @@ export async function startAr({
   houses,
   loadingSelector,
   scanningSelector,
+  onFound,
+  onLost,
+  onExhibit,
   onModelError,
   onCameraError,
 }) {
@@ -124,14 +172,22 @@ export async function startAr({
   for (const house of houses) {
     const anchor = mindar.addAnchor(house.targetIndex);
     let requested = false;
+    anchor.onTargetLost = onLost;
     anchor.onTargetFound = () => {
+      onFound(house);
       if (requested) return;
       requested = true;
       const [width, height] = mindar.controller.markerDimensions[house.targetIndex];
-      buildExhibit(house, height / width)
-        .then((exhibit) => anchor.group.add(exhibit))
+      buildExhibit(house, height / width, renderer.capabilities.getMaxAnisotropy())
+        .then((exhibit) => {
+          anchor.group.add(exhibit.group);
+          onExhibit(house, exhibit);
+          // The other states follow, so that switching is immediate. A failure
+          // here is not shown: the switch button tries again.
+          for (const state of variantsOf(house)) exhibit.load(state).catch(() => {});
+        })
         .catch((error) => {
-          requested = false; // try again next time the painting is found
+          requested = false; // try again next time the image is found
           onModelError(house, error);
         });
     };
