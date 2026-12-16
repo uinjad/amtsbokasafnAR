@@ -4,7 +4,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
 import { variantsOf } from '../data/houses.js';
 import { STAND, houseScale } from '../exhibit.js';
-import { TRACKING, placeExhibit } from './placement.js';
+import { placeExhibit, trackingSettings } from './placement.js';
 import { createPlaqueTexture } from './plaque.js';
 
 let loader = null;
@@ -161,7 +161,7 @@ export async function startAr({
 }) {
   const mindar = new MindARThree({
     container,
-    ...TRACKING,
+    ...trackingSettings(),
     uiLoading: loadingSelector,
     uiScanning: scanningSelector,
     uiError: 'no',
