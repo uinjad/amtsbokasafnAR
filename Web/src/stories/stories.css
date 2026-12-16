@@ -1,3 +1,25 @@
+.light-hint {
+  margin: 0.6rem 0 0;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.ar-bottom .light-hint {
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  color: #ffe1ab;
+  background: #0b0e15e6;
+  border-radius: 0.65rem;
+}
+
+@media (max-height: 480px) {
+  .ar-bottom .light-hint {
+    display: none;
+  }
+}
+
 /* A small warm light on the house. The button is larger than the light. */
 .story-light {
   width: 48px;

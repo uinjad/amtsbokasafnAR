@@ -25,6 +25,12 @@ function progressOf(house) {
  * its last story, together with the closing line if the house has one.
  */
 export function createTeller({ onOpen, onFinish }) {
+  // A reminder beside the controls until the first light has been tapped.
+  const hint = document.createElement('p');
+  hint.className = 'light-hint';
+  hint.hidden = true;
+  localize(() => (hint.textContent = t('lightHint')));
+
   const element = document.createElement('section');
   element.className = 'story';
   element.hidden = true;
@@ -135,6 +141,7 @@ export function createTeller({ onOpen, onFinish }) {
   function open(index) {
     const story = storiesOf(house)[index];
     if (!story || current?.story === story) return;
+    hint.remove();
     show(story, false);
     onOpen(story);
   }
@@ -155,6 +162,7 @@ export function createTeller({ onOpen, onFinish }) {
 
   return {
     element,
+    hint,
     close,
     get isOpen() {
       return current !== null;
@@ -164,6 +172,7 @@ export function createTeller({ onOpen, onFinish }) {
     lights(newHouse) {
       close();
       house = newHouse;
+      hint.hidden = !storiesOf(house).length;
       buttons = storiesOf(house).map((_, index) => {
         const button = document.createElement('button');
         button.type = 'button';

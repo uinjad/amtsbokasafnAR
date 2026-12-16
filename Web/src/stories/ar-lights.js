@@ -11,7 +11,7 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
   layer.className = 'ar-lights';
   container.append(layer);
   const teller = createTeller({ onOpen, onFinish });
-  document.querySelector('.ar-bottom').prepend(teller.element);
+  document.querySelector('.ar-bottom').prepend(teller.hint, teller.element);
 
   let house = null;
   let lights = []; // { button, position, normal }, in exhibit metres
@@ -65,6 +65,7 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
 
     // Once per frame. `exhibit`: { group, table, house } in view, or null.
     update(exhibit, seconds) {
+      let hasLight = false;
       if (exhibit) {
         const { table, house: shownHouse } = exhibit;
         setHouse(shownHouse);
@@ -76,9 +77,11 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
           button.style.visibility = visible ? '' : 'hidden';
           if (!visible) continue;
           const [x, y] = project();
+          if (x >= 0 && x < container.clientWidth && y >= 0 && y < container.clientHeight) hasLight = true;
           button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         }
       }
+      if (teller.hint.isConnected && teller.hint.hidden === hasLight) teller.hint.hidden = !hasLight;
       layer.style.visibility = exhibit ? '' : 'hidden';
       for (const { button } of exhibit ? [] : lights) button.style.visibility = 'hidden';
       makeRoom(exhibit, seconds);

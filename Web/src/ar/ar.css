@@ -1,9 +1,64 @@
+#ar-intro h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+#ar-intro-text {
+  margin: 0.4rem 0 0.9rem;
+}
+
+.ar-guide {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+.ar-guide li:not([hidden]) {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.ar-guide svg {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#guide-light > span {
+  height: 2rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffaf0 12%, #ffd48a 26%, #ffac4a88 46%, transparent 88%), #111827;
+}
+
+@media (max-height: 700px) {
+  #ar-intro {
+    padding-block: 0.5rem;
+  }
+
+  #ar-intro .language-switch {
+    margin: 0.35rem 0 0.8rem;
+  }
+
+  #ar-intro .language-switch button {
+    padding: 0.45rem;
+  }
+}
+
 .ar-start {
+  width: 100%;
   min-height: 3rem;
   padding: 0.75rem 1.5rem;
   font: inherit;
-  color: #111;
-  background: #fff;
+  color: #fff;
+  background: #204e62;
   border: 1px solid #8886;
   border-radius: 2rem;
 }
@@ -19,6 +74,28 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+/* Match MindAR's centred crop even before it sets its inline pixel sizes.
+   Keep the video width/height attributes intact for the tracker. */
+.ar-container video {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+.camera-debug {
+  position: absolute;
+  z-index: 4;
+  top: 4rem;
+  left: 0.75rem;
+  padding: 0.4rem;
+  background: #000c;
+  color: white;
+  font: 12px/1.3 monospace;
+  white-space: pre;
+  pointer-events: none;
 }
 
 .ar-overlay-back {

@@ -19,9 +19,14 @@ const switchSlot = document.getElementById('ar-switch');
 
 // The language is chosen first, before the phone asks about the camera.
 intro.querySelector('.back').after(createLanguageSwitch());
+document.getElementById('guide-light').hidden = !nightEnabled;
+document.getElementById('guide-night').hidden = !nightEnabled;
 localize(() => {
   startButton.textContent = t('arStart');
   document.getElementById('ar-intro-text').textContent = t('arIntro');
+  document.querySelector('#guide-light strong').textContent = t('lightHint');
+  document.querySelector('#guide-night span').textContent = t('nightHint');
+  document.querySelector('#guide-turn span').textContent = t('turnHint');
   document.getElementById('ar-hint').textContent = t('arHint');
   document.getElementById('ar-loading').textContent = t('arLoading');
   for (const back of document.querySelectorAll('.ar-back')) back.textContent = t('back');

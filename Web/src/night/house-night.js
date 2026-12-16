@@ -110,5 +110,5 @@ export function addNight(viewer, variantSwitch) {
   const row = document.createElement('div');
   row.className = 'switch-row';
   row.append(...[variantSwitch, nightSwitch].filter(Boolean));
-  return [stage, row, teller.element];
+  return [stage, row, teller.hint, teller.element];
 }

@@ -1,7 +1,7 @@
 import { DirectionalLight, Group, HemisphereLight } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
+import { ExhibitCamera } from './camera.js';
 import { variantsOf } from '../data/houses.js';
 import { createArNight } from '../night/ar-night.js';
 import { nightEnabled } from '../night/night.js';
@@ -99,55 +99,6 @@ function addLights(scene) {
   scene.add(sun); // no shadows: keeps phones fast
 }
 
-// MindAR reads the camera frame size once and lays out the video only on window
-// resize. iOS Safari can report another size later, above all on the first start
-// right after the permission prompt, which leaves a tiny camera picture.
-function watchCameraSize(mindar, onError) {
-  let restarting = false;
-
-  // `rotationIsFine`: MindAR handles swapped width and height after a phone turn,
-  // but not when the tracker was created with them swapped.
-  async function sync(rotationIsFine) {
-    const { video, controller } = mindar;
-    const { videoWidth: width, videoHeight: height } = video;
-    if (restarting || !width || !height) return;
-
-    const same = width === controller.inputWidth && height === controller.inputHeight;
-    const swapped = width === controller.inputHeight && height === controller.inputWidth;
-    if (same || (swapped && rotationIsFine)) {
-      mindar.resize();
-      return;
-    }
-
-    restarting = true;
-    try {
-      mindar.stop();
-      for (const anchor of mindar.anchors) {
-        if (anchor.visible) anchor.onTargetLost();
-        anchor.group.visible = anchor.visible = false;
-      }
-      await mindar.start();
-      watchVideo();
-    } catch (error) {
-      onError(error);
-      return;
-    }
-    restarting = false;
-    sync(true);
-  }
-
-  // Every start creates a new video element.
-  function watchVideo() {
-    mindar.video.addEventListener('resize', () => sync(true));
-  }
-
-  watchVideo();
-  sync(false); // the size may have changed while the tracker was loading
-  new ResizeObserver(() => {
-    if (!restarting) mindar.resize();
-  }).observe(mindar.container);
-}
-
 /**
  * Starts the camera and tracking. Models are downloaded only when their
  * image is recognised for the first time. `onFound(house)` and `onLost()` follow
@@ -165,7 +116,7 @@ export async function startAr({
   onModelError,
   onCameraError,
 }) {
-  const mindar = new MindARThree({
+  const mindar = new ExhibitCamera({
     container,
     ...trackingSettings(),
     uiLoading: loadingSelector,
@@ -203,8 +154,14 @@ export async function startAr({
     };
   }
 
-  await mindar.start();
-  watchCameraSize(mindar, onCameraError);
+  if (new URLSearchParams(location.search).get('debug') === 'camera') mindar.showSizes();
+  try {
+    await mindar.start();
+    mindar.watchSize(onCameraError);
+  } catch (error) {
+    mindar.stop();
+    throw error;
+  }
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
