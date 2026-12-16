@@ -46,6 +46,7 @@ export function createVariantSwitch(current, { load, show }) {
   for (const house of variants) {
     const button = document.createElement('button');
     button.type = 'button';
+    button.dataset.house = house.id;
     button.textContent = variantLabel(house);
     button.addEventListener('click', () => select(house));
     buttons.set(house, button);

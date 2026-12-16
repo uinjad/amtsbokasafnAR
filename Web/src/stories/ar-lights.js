@@ -1,0 +1,86 @@
+// Stories in AR: keeps the lights on the house and the text off it.
+import { Vector3 } from 'three';
+import { STAND, houseScale } from '../exhibit.js';
+import { createTeller, storiesOf } from './teller.js';
+
+const CLEARANCE_PX = 10; // between the slab and the text
+const MAX_SHIFT = 0.36; // of the screen height
+
+export function createArLights({ container, camera, onOpen, onFinish }) {
+  const layer = document.createElement('div');
+  layer.className = 'ar-lights';
+  container.append(layer);
+  const teller = createTeller({ onOpen, onFinish });
+  document.querySelector('.ar-bottom').prepend(teller.element);
+
+  let house = null;
+  let lights = []; // { button, position, normal }, in exhibit metres
+  const world = new Vector3();
+  const direction = new Vector3();
+
+  function setHouse(newHouse) {
+    if (house === newHouse) return;
+    house = newHouse;
+    const scale = houseScale(house);
+    const buttons = teller.lights(house);
+    layer.replaceChildren(...buttons);
+    lights = storiesOf(house).map((story, index) => ({
+      button: buttons[index],
+      position: new Vector3(...story.at).multiplyScalar(scale).setY(story.at[1] * scale + STAND.height),
+      normal: new Vector3(...story.normal),
+    }));
+  }
+
+  // Screen position of `world`, in pixels of the container.
+  function project() {
+    world.project(camera);
+    return [((world.x + 1) / 2) * container.clientWidth, ((1 - world.y) / 2) * container.clientHeight];
+  }
+
+  // A text at the bottom would cover a house that stands low on the screen. The
+  // whole picture then moves up by the missing distance while the text is open.
+  let shift = 0;
+  let wait = 0;
+  function makeRoom(group, seconds) {
+    wait -= seconds;
+    if (wait > 0) return;
+    wait = 0.25;
+    let missing = 0;
+    if (teller.isOpen) {
+      if (!group) return; // image lost for a moment
+      world.set(0, 0, STAND.front).applyMatrix4(group.matrixWorld);
+      const [, bottom] = project();
+      missing = bottom + CLEARANCE_PX - teller.element.getBoundingClientRect().top;
+      missing = Math.min(Math.max(0, missing), container.clientHeight * MAX_SHIFT);
+      if (missing > 0 && Math.abs(missing - shift) < 14) return; // tracking noise
+    }
+    if (missing === shift) return;
+    shift = missing;
+    container.classList.toggle('is-raised', shift > 0);
+    container.style.transform = shift ? `translateY(${-Math.round(shift)}px)` : '';
+  }
+
+  return {
+    close: teller.close,
+
+    // Once per frame. `group`: the exhibit in view, or null.
+    update(group, shownHouse, seconds) {
+      if (group) {
+        setHouse(shownHouse);
+        for (const { button, position, normal } of lights) {
+          world.copy(position).applyMatrix4(group.matrixWorld);
+          // The camera is in the origin. A side turned away hides its light.
+          direction.copy(normal).transformDirection(group.matrixWorld);
+          const visible = direction.dot(world) < -0.12 * world.length();
+          button.style.visibility = visible ? '' : 'hidden';
+          if (!visible) continue;
+          const [x, y] = project();
+          button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        }
+      }
+      layer.style.visibility = group ? '' : 'hidden';
+      for (const { button } of group ? [] : lights) button.style.visibility = 'hidden';
+      makeRoom(group, seconds);
+    },
+  };
+}

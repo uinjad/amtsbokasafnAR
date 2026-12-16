@@ -170,7 +170,7 @@ export async function startAr({
   });
   const { renderer, scene, camera } = mindar;
   addLights(scene);
-  const night = nightEnabled ? createArNight({ scene, container }) : null;
+  const night = nightEnabled ? createArNight({ scene, camera, renderer, container }) : null;
 
   for (const house of houses) {
     const anchor = mindar.addAnchor(house.targetIndex);
@@ -184,7 +184,7 @@ export async function startAr({
       buildExhibit(house, height / width, renderer.capabilities.getMaxAnisotropy())
         .then((exhibit) => {
           anchor.group.add(exhibit.group);
-          onExhibit(house, night?.addExhibit(exhibit) ?? exhibit);
+          onExhibit(house, night?.addExhibit(house, exhibit) ?? exhibit);
           // The other states follow, so that switching is immediate. A failure
           // here is not shown: the switch button tries again.
           for (const state of variantsOf(house)) exhibit.load(state).catch(() => {});

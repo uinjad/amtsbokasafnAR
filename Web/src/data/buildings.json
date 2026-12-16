@@ -6,6 +6,7 @@
     "years": "1827–1851",
     "model": "models/laxdalshus.glb",
     "plaque": "models/plaques/laxdalshus.glb",
+    "chimney": "REC_Chimney",
     "scaleDenominator": 16,
     "targetIndex": 0,
     "reconstructed": false,

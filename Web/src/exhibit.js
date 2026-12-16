@@ -8,6 +8,7 @@ export const STAND = {
   width: 0.94,
   height: 0.1, // top of the upper step, where the house base stands
   back: 0.32, // from the origin to the back edge; the front is deeper (label)
+  front: 0.48, // to the front edge
   plaqueMesh: 'Plaque_Face', // blank sheet of the label, UV 0-1
   plaqueAspect: 0.588 / 0.133,
 };

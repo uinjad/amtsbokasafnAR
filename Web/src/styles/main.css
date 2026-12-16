@@ -101,7 +101,7 @@ model-viewer {
   width: max-content;
   margin: 0.75rem auto 0;
   overflow: hidden;
-  background: #fff;
+  background: #313233;
   border: 1px solid #8886;
   border-radius: 2rem;
 }
@@ -111,14 +111,15 @@ model-viewer {
   min-height: 3rem;
   padding: 0.5rem 1.25rem;
   font: inherit;
-  color: #111;
+  color: #e6e6e6;
   background: none;
   border: 0;
+  border-radius: 2rem;
 }
 
 .variant-switch button[aria-pressed='true'] {
-  color: #fff;
-  background: #313233;
+  color: #111;
+  background: #fff;
 }
 
 .variant-switch[aria-busy='true'] {
@@ -141,4 +142,29 @@ model-viewer {
 .switch-row .variant-switch button {
   min-width: 4.2rem;
   padding: 0.5rem 0.75rem;
+}
+
+/* Wind sound, only at night and off at first. */
+.sound-button {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 3;
+  min-height: 2.6rem;
+  padding: 0.4rem 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #e6e6e6;
+  background: #313233;
+  border: 1px solid #8886;
+  border-radius: 2rem;
+}
+
+.sound-button[hidden] {
+  display: none;
+}
+
+.sound-button[aria-pressed='true'] {
+  color: #111;
+  background: #fff;
 }

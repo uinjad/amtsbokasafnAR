@@ -101,6 +101,68 @@ for (const house of houses) {
   }
 }
 
+// Names and bounds of the nodes in a model, from the JSON part of the GLB.
+function readNodes(path) {
+  const file = readFileSync(resolve(root, 'public', path));
+  const { nodes, meshes, accessors } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
+  return new Map(
+    nodes.map((node) => {
+      const boxes = (meshes[node.mesh]?.primitives ?? []).map((part) => accessors[part.attributes.POSITION]);
+      const move = node.translation ?? [0, 0, 0];
+      const edge = (pick, key) => move.map((shift, i) => shift + pick(...boxes.map((box) => box[key][i])));
+      // Bounds of a turned or scaled node would need its matrix: not checked.
+      const plain = boxes.length > 0 && !node.rotation && !node.scale && !node.matrix;
+      return [node.name, plain ? { min: edge(Math.min, 'min'), max: edge(Math.max, 'max') } : null];
+    }),
+  );
+}
+
+// stories.json: texts bound to parts of a model, see src/data/schema.md.
+const AT_TOLERANCE = 0.15; // metres
+const isText = (value) => typeof value === 'string' && value.trim() !== '';
+const isVector = (value) => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+const stories = JSON.parse(readFileSync(resolve(root, 'src/data/stories.json'), 'utf8'));
+const nodesOf = new Map();
+for (const house of houses) {
+  if ((!stories[house?.id] && !house?.chimney) || !existsSync(resolve(root, 'public', house.model))) continue;
+  const nodes = readNodes(house.model);
+  nodesOf.set(house.id, nodes);
+  if (house.chimney !== undefined && !nodes.has(house.chimney)) {
+    errors.push(`${house.id}: "chimney" node "${house.chimney}" is not in the model`);
+  }
+}
+for (const [id, { stories: list, finale }] of Object.entries(stories)) {
+  const nodes = nodesOf.get(id);
+  if (!nodes) {
+    errors.push(`stories.json: "${id}" is not a house with a model`);
+    continue;
+  }
+  if (!Array.isArray(list) || list.length === 0) errors.push(`stories.json ${id}: no stories`);
+  for (const [index, story] of (list ?? []).entries()) {
+    const name = `stories.json ${id} #${index + 1}`;
+    for (const field of ['title', 'text', 'reveal']) {
+      if (!isText(story[field])) errors.push(`${name}: "${field}" must be a non-empty string`);
+    }
+    if (!isVector(story.normal) || !story.normal.some(Boolean)) errors.push(`${name}: "normal" must be a direction`);
+    if (!isVector(story.at)) errors.push(`${name}: "at" must be three numbers`);
+    if (!nodes.has(story.node)) {
+      errors.push(`${name}: node "${story.node}" is not in the model`);
+      continue;
+    }
+    const box = nodes.get(story.node);
+    const outside = (value, i) => value < box.min[i] - AT_TOLERANCE || value > box.max[i] + AT_TOLERANCE;
+    if (box && isVector(story.at) && story.at.some(outside)) {
+      errors.push(`${name}: "at" lies outside the node "${story.node}"`);
+    }
+  }
+  if (finale === undefined) continue;
+  if (!isText(finale.text) || !isText(finale.reveal)) errors.push(`stories.json ${id}: finale needs "text" and "reveal"`);
+  const variants = houses.find((house) => house.id === id).variants ?? [];
+  if (finale.next !== undefined && !variants.includes(finale.next)) {
+    errors.push(`stories.json ${id}: finale "next" must be another state of the house`);
+  }
+}
+
 for (const warning of warnings) console.warn(`WARN  ${warning}`);
 for (const error of errors) console.error(`ERROR ${error}`);
 console.log(`buildings.json: ${houses.length} records, ${errors.length} errors, ${warnings.length} warnings`);
