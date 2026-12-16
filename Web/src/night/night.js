@@ -1,9 +1,9 @@
 // Night mode shared by the AR page and the house page: the switch and the timing.
 import { t } from '../i18n/index.js';
 
-// Not approved yet: only pages opened with ?night=1 show the switch. Without it
-// neither page creates anything from this folder.
-export const nightEnabled = new URLSearchParams(location.search).get('night') === '1';
+// Night, stories and weather are on for everyone. ?night=0 opens the plain
+// version: a way out on a phone that cannot keep up.
+export const nightEnabled = new URLSearchParams(location.search).get('night') !== '0';
 
 export const GLASS_MATERIAL = /glass/i; // window panes in every house model
 
