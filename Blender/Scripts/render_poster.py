@@ -23,23 +23,44 @@ import make_kit  # noqa: E402
 import make_meshy_kit  # noqa: E402
 import surroundings  # noqa: E402
 
-CAMERA = (-12.6, -19.0, 3.1)
-TARGET = (-0.7, 0.0, 2.75)
-LENS = 34
 SUN = (-9.0, -12.0, 9.5)  # direction towards the sun
 RATIO = 4 / 3
 
+# How the picture is taken. A building of another size overrides these in the `poster`
+# block of its spec; `plot` is then the size of its own site, which replaces the paths.
+DEFAULTS = {
+    "camera": (-12.6, -19.0, 3.1), "target": (-0.7, 0.0, 2.75), "lens": 34,
+    "calm": 10.0,  # flat ground up to this distance from the centre
+    "reach": 46.0,  # grass is drawn blade by blade up to this distance from the camera
+    "trim": (7.4, 3.9),  # short grass around this half length and half width
+}
+
 GRASS = 430_000
-GRASS_REACH = 46.0
 BOULDERS = 420
 
 
 class Land(surroundings.Plot):
-    """The plot of the house that goes on as a meadow."""
+    """The plot of the house that goes on as a meadow, and the view of it."""
+
+    def __init__(self, spec):
+        view = {**DEFAULTS, **spec.get("poster", {})}
+        self.camera, self.target, self.lens = view["camera"], view["target"], view["lens"]
+        self.calm, self.trim, self.reach = view["calm"], view["trim"], view["reach"]
+        if "plot" in view:
+            length, width = view["plot"]
+            setting = {"ground_front": 0.0, "ground_back": 0.0, "paths": []}
+            body = {"length": length, "width": width}
+        else:
+            setting, body = spec["surroundings"], spec["body"]
+        super().__init__({**setting, "length": 60.0, "width": 60.0}, body)
+
+    def look(self):
+        """Direction of the view on the ground."""
+        return math.atan2(self.target[1] - self.camera[1], self.target[0] - self.camera[0])
 
     def height(self, x, y):
         near = super().height(x, y)
-        away = max(0.0, math.hypot(x, y) - 10.0)
+        away = max(0.0, math.hypot(x, y) - self.calm)
         k = min(1.0, away / 18.0)
         swell = (noise.noise(Vector((x * 0.045, y * 0.045, 60.0))) * 1.5
                  + noise.noise(Vector((x * 0.16, y * 0.16, 61.0))) * 0.35)
@@ -105,29 +126,21 @@ def meadow(land, mat):
     return add("Meadow", vertices, faces, colors, mat)
 
 
-def in_view(x, y, margin=0.14):
-    """Rough horizontal field of view of the camera."""
-    look = math.atan2(TARGET[1] - CAMERA[1], TARGET[0] - CAMERA[0])
-    angle = math.atan2(y - CAMERA[1], x - CAMERA[0]) - look
-    angle = (angle + math.pi) % math.tau - math.pi
-    return abs(angle) < math.atan(18.0 / LENS) + margin
-
-
 def grass(land, mat):
     """Blades, dense near the camera and thinner with the distance."""
     random = make_kit.rng("poster grass")
-    look = math.atan2(TARGET[1] - CAMERA[1], TARGET[0] - CAMERA[0])
-    spread = math.atan(18.0 / LENS) + 0.1
+    look = land.look()
+    spread = math.atan(18.0 / land.lens) + 0.1
     vertices, faces, colors = [], [], []
     while len(faces) < GRASS:
-        distance = 2.2 + GRASS_REACH * random.random() ** 1.5
+        distance = 2.2 + land.reach * random.random() ** 1.5
         angle = look + random.uniform(-spread, spread)
-        x = CAMERA[0] + distance * math.cos(angle)
-        y = CAMERA[1] + distance * math.sin(angle)
+        x = land.camera[0] + distance * math.cos(angle)
+        y = land.camera[1] + distance * math.sin(angle)
         if land.inside(x, y, 0.04) or random.random() < land.path(x, y) * 1.03:
             continue
         wild = 0.5 + 0.5 * noise.noise(Vector((x * 0.6, y * 0.6, 40.0)))
-        near_house = max(abs(x) - 7.4, abs(y) - 3.9, 0.0)
+        near_house = max(abs(x) - land.trim[0], abs(y) - land.trim[1], 0.0)
         tall = (0.05 + 0.20 * wild * wild * min(1.0, 0.35 + near_house / 4))
         tall *= random.uniform(0.6, 1.4)
         wide = random.uniform(0.004, 0.008) * (1 + distance * 0.09)
@@ -195,10 +208,10 @@ def rocks(land, mat):
     placed = 0
     while placed < BOULDERS:
         distance = 4.5 + 36.0 * random.random() ** 0.9
-        angle = (math.atan2(TARGET[1] - CAMERA[1], TARGET[0] - CAMERA[0])
+        angle = (land.look()
                  + random.uniform(-0.62, 0.62))
-        x = CAMERA[0] + distance * math.cos(angle)
-        y = CAMERA[1] + distance * math.sin(angle)
+        x = land.camera[0] + distance * math.cos(angle)
+        y = land.camera[1] + distance * math.sin(angle)
         if land.inside(x, y, 0.6) or land.path(x, y) > 0.0:
             continue
         placed += 1
@@ -214,7 +227,7 @@ def rocks(land, mat):
                     random.uniform(0.07, 0.19))
                 y += random.uniform(0.22, 0.60)
     placed = 0
-    while placed < 1500:
+    while land.paths and placed < 1500:
         x, y = random.uniform(-9, 9), random.uniform(-22, 5)
         if land.inside(x, y, 0.07) or random.random() > land.path(x, y):
             continue
@@ -223,9 +236,9 @@ def rocks(land, mat):
     return add("Rocks", vertices, faces, colors, mat)
 
 
-def hills(mat):
+def hills(land, mat):
     """Two ranges with gullies and patches of snow."""
-    look = math.atan2(TARGET[1] - CAMERA[1], TARGET[0] - CAMERA[0])
+    look = land.look()
     for index, (near, far, high, seed) in enumerate(((230, 620, 62, 3.0), (700, 1900, 330, 17.0))):
         columns, rows = 620, 190
         vertices, colors, faces = [], [], []
@@ -234,8 +247,8 @@ def hills(mat):
             distance = near + (far - near) * t
             for i in range(columns + 1):
                 angle = look + (0.5 - i / columns) * 1.9
-                x = CAMERA[0] + distance * math.cos(angle)
-                y = CAMERA[1] + distance * math.sin(angle)
+                x = land.camera[0] + distance * math.cos(angle)
+                y = land.camera[1] + distance * math.sin(angle)
                 p = Vector((x, y, 0)) / (far * 0.30)
                 crest = 0.62 + 0.38 * noise.noise(Vector((angle * 2.2, seed, 0)))
                 ridge = noise.ridged_multi_fractal(p + Vector((seed, seed, 0)), 0.9, 2.1, 7, 1.0, 2.0)
@@ -325,6 +338,8 @@ def load_house(blend):
     for obj in list(collection.all_objects):
         if obj.name.startswith("ENV_"):
             bpy.data.objects.remove(obj)
+    if "Kit_Cladding" not in bpy.data.materials:
+        return
     make_meshy_kit.procedural("Kit_Cladding", (46, 46, 1.6), 0.55, 0.55)
     make_meshy_kit.procedural("Kit_Roof", (46, 1.6, 1.6), 0.60, 0.60)
     make_meshy_kit.procedural("Kit_Trim", (30, 30, 3), 0.07, 0.12)
@@ -362,12 +377,12 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     load_house(args.blend.resolve())
-    land = Land({**spec["surroundings"], "length": 60.0, "width": 60.0}, spec["body"])
+    land = Land(spec)
     earth = color_material("Earth")
     meadow(land, earth)
     grass(land, color_material("Blades", 0.75))
     rocks(land, color_material("Rock", 0.95, 0.7))
-    hills(color_material("Hills"))
+    hills(land, color_material("Hills"))
     sky(scene)
 
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
@@ -375,9 +390,9 @@ def main():
     sun.rotation_euler = (-Vector(SUN)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(sun)
     camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
-    camera.location = CAMERA
-    camera.rotation_euler = (Vector(TARGET) - Vector(CAMERA)).to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens, camera.data.clip_end = LENS, 5000
+    camera.location = land.camera
+    camera.rotation_euler = (Vector(land.target) - Vector(land.camera)).to_track_quat("-Z", "Y").to_euler()
+    camera.data.lens, camera.data.clip_end = land.lens, 5000
     scene.collection.objects.link(camera)
     scene.camera = camera
 

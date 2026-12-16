@@ -34,7 +34,13 @@ ACCEPTED_MARKERS = {"make_stand.py", "make_placeholders.py"}
 WIDTH = 0.94
 FRONT = 0.48
 BACK = 0.32
-HEIGHT = 0.04  # the house stands here
+HEIGHT = 0.04
+# Second step. It lifts the house above the label, which would hide a low building (the
+# library at 1:80) from a visitor who looks straight at the image on the wall.
+STEP_HALF_WIDTH = 0.462
+STEP_FRONT = 0.312
+STEP_BACK = 0.312
+STEP_TOP = 0.10  # the house stands here
 CHAMFER = 0.0035
 TEXTURE_PX = 1024
 
@@ -89,16 +95,16 @@ def net_size():
     return WIDTH + 2 * HEIGHT, FRONT + BACK + 2 * HEIGHT
 
 
-def slab(mat):
+def block(name, mat, half, front, back, bottom, top):
     bm = bmesh.new()
-    corners = [(-WIDTH / 2, -FRONT), (WIDTH / 2, -FRONT), (WIDTH / 2, BACK), (-WIDTH / 2, BACK)]
-    low = [bm.verts.new((x, y, 0.0)) for x, y in corners]
-    high = [bm.verts.new((x, y, HEIGHT)) for x, y in corners]
+    corners = [(-half, -front), (half, -front), (half, back), (-half, back)]
+    low = [bm.verts.new((x, y, bottom)) for x, y in corners]
+    high = [bm.verts.new((x, y, top)) for x, y in corners]
     bm.faces.new(high)
     bm.faces.new(low[::-1])
     for i in range(4):
         bm.faces.new((low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]))
-    edges = [e for e in bm.edges if any(v.co.z > 0 for v in e.verts)]
+    edges = [e for e in bm.edges if any(v.co.z > bottom for v in e.verts)]
     bmesh.ops.bevel(bm, geom=edges, offset=CHAMFER, segments=2, profile=0.6, affect="EDGES")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 
@@ -109,14 +115,14 @@ def slab(mat):
         n = face.normal
         for loop in face.loops:
             x, y, z = loop.vert.co
-            drop = HEIGHT - z
+            drop = (top - z) * min(1.0, HEIGHT / (top - bottom))
             if abs(n.z) < 0.5:
                 if abs(n.x) > abs(n.y):
                     x += math.copysign(drop, n.x)
                 else:
                     y += math.copysign(drop, n.y)
             loop[layer].uv = (0.5 + x / wide, (y + FRONT + HEIGHT) / deep)
-    return link_mesh("Slab", bm, mat)
+    return link_mesh(name, bm, mat)
 
 
 def marble_image():
@@ -333,7 +339,9 @@ def label(brass, edge, face_mat):
 
 
 def build_stand():
-    slab(marble())
+    stone = marble()
+    block("Slab", stone, WIDTH / 2, FRONT, BACK, 0.0, HEIGHT)
+    block("Step", stone, STEP_HALF_WIDTH, STEP_FRONT, STEP_BACK, HEIGHT - 0.001, STEP_TOP)
     label(material("Plaque_Brass", *BRASS), material("Plaque_Edge", *BRASS_EDGE),
           material("Plaque_Face", *PAPER))
 

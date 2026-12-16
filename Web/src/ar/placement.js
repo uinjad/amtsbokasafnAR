@@ -30,7 +30,7 @@ export function placeExhibit(exhibit, aspect) {
 // filterBeta means less lag while the phone moves. Tried on an iPhone:
 // 0.001 / 1000 (library defaults) jittered, 0.0001 / 0.001 lagged badly.
 export const TRACKING = {
-  imageTargetSrc: 'targets/targets.mind', // compiled from Print/Demo/laxdalshus.jpg
+  imageTargetSrc: 'targets/targets.mind', // compiled from Print/Demo/*-photo.jpg
   maxTrack: 1,
   filterMinCF: 0.001,
   filterBeta: 0.01,

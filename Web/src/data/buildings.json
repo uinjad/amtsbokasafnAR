@@ -110,7 +110,7 @@
     "plaque": "models/plaques/brekkugata-17-2004.glb",
     "scaleDenominator": 80,
     "variants": ["brekkugata-17", "brekkugata-17-2004"],
-    "targetIndex": null,
+    "targetIndex": 1,
     "reconstructed": false,
     "text": "[DRÖG]"
   }

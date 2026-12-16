@@ -2,6 +2,7 @@
   "id": "brekkugata-17-2004",
   "note": "Plan axes: x north along the building, 0 = south end of the west block; y east, 0 = west wall; z = levels written on the drawings. See the measurements document.",
   "ground": 12.75,
+  "poster": {"camera": [-46, -50, 9.5], "target": [-5.6, -4, 4.0], "lens": 34.5, "calm": 40, "reach": 85, "trim": [34.1, 16.9], "plot": [68.2, 33.8]},
   "site_centre": [27.5, 3.5],
   "block": {"length": 52.60, "width": 6.40, "old_end": 30.40, "source": "dimensions 3040, 850, 1370, 640"},
   "levels": {
