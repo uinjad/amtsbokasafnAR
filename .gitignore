@@ -1,12 +1,26 @@
+# This public repository holds the website only. Everything else in the project
+# folder (Blender files, scripts, prints, sources, documents) stays local.
+/*
+!/.github/
+!/.gitignore
+!/.gitattributes
+!/Web/
+
 # Node / Vite
 node_modules/
 Web/dist/
 *.log
 
-# Blender backups and caches
-*.blend1
-*.blend2
-__pycache__/
+# Local secrets
+.env
+.env.*
+
+# Documents stay local (D13)
+*.md
+
+# Local inputs and test files of the target compiler
+Web/tools/input/
+Web/public/targets/test.*
 
 # OS / editors
 Thumbs.db
@@ -15,28 +29,5 @@ Desktop.ini
 .vscode/
 .idea/
 
-# Local secrets
-.env
-.env.*
-
-# Painting photos and permission letters stay local: the repository is public (D11)
-Sources/Paintings/*
-!Sources/Paintings/.gitkeep
-Sources/Permissions/*
-!Sources/Permissions/.gitkeep
-
-# Local copies of painting photos for the target compiler
-Web/tools/input/
-
-# The public repository is English only: documents stay on the local machine (D13)
-*.md
-Docs/
-
-# Author reference archive (plans, scans, book pages): rights are not ours, stays local
-BuildingsPlan/
-
-# Check renders, reproducible from the models
-Blender/Renders/
-
-# Working files for AI texturing, reproducible by make_meshy_kit.py
-Meshy/
+# Empty-folder markers
+.gitkeep
