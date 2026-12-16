@@ -66,3 +66,13 @@
   padding: 0.6rem 0;
   color: inherit;
 }
+
+/* Night mode: darkens the camera video (z-index -2) but not the 3D canvas. */
+.ar-night-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #040a1a;
+  opacity: 0;
+  pointer-events: none;
+}

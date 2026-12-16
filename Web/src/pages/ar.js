@@ -2,6 +2,7 @@ import '../styles/main.css';
 import '../ar/ar.css';
 import { houses, isAvailable, variantsOf } from '../data/houses.js';
 import { setPageHeading, t } from '../i18n/index.js';
+import { createNightSwitch, nightEnabled } from '../night/night.js';
 import { createVariantSwitch } from '../variant-switch.js';
 
 // Without a recognised image for this long, the visitor gets another way in.
@@ -56,10 +57,15 @@ function waitForImage() {
 
 // One switch per recognised image, so each keeps the state the visitor chose.
 const switches = new Map();
+// One night switch for all images: the room around them is the same.
+let ar = null;
+const nightSwitch = nightEnabled ? createNightSwitch((night) => ar?.setNight(night)) : null;
+if (nightSwitch) switchSlot.className = 'switch-row';
 
 function showSwitch(house) {
-  const element = switches.get(house.id);
-  switchSlot.replaceChildren(...(element ? [element] : []));
+  const ready = switches.has(house.id); // the model is on the stand
+  const elements = ready ? [switches.get(house.id), nightSwitch] : [];
+  switchSlot.replaceChildren(...elements.filter(Boolean));
 }
 
 // iOS opens the camera only after a user gesture, hence the start button.
@@ -78,7 +84,7 @@ startButton.addEventListener('click', async () => {
     waitForImage(); // runs from here, so a stalled start also shows the way out
     // Loaded on demand: the tracker and its ML runtime are large.
     const { startAr } = await import('../ar/scene.js');
-    await startAr({
+    ar = await startAr({
       container: document.getElementById('ar-container'),
       houses: tracked,
       loadingSelector: '#ar-loading',

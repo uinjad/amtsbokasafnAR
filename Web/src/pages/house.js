@@ -3,6 +3,8 @@ import '../styles/main.css';
 import { findHouse, isAvailable, plaqueLines, variantsOf, visitorText } from '../data/houses.js';
 import { STAND, houseScale } from '../exhibit.js';
 import { t } from '../i18n/index.js';
+import { addNight } from '../night/house-night.js';
+import { nightEnabled } from '../night/night.js';
 import { createVariantSwitch } from '../variant-switch.js';
 
 // Draco decoder served by the site itself. model-viewer reads this global when
@@ -161,7 +163,8 @@ if (house) {
   const exhibit = isAvailable(house)
     ? createExhibit(house, plaque)
     : [element('p', { className: 'notice', textContent: t('comingSoon') })];
-  main.append(back, ...exhibit, plaque);
+  const withNight = nightEnabled && isAvailable(house);
+  main.append(back, ...(withNight ? addNight(...exhibit) : exhibit), plaque);
 } else {
   document.title = t('notFound');
   main.append(element('h1', { textContent: t('notFound') }), back);

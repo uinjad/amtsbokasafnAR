@@ -124,3 +124,21 @@ model-viewer {
 .variant-switch[aria-busy='true'] {
   opacity: 0.7;
 }
+
+/* Variant switch and night switch side by side, on narrow phones too. */
+.switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.switch-row .variant-switch {
+  margin: 0;
+}
+
+.switch-row .variant-switch button {
+  min-width: 4.2rem;
+  padding: 0.5rem 0.75rem;
+}

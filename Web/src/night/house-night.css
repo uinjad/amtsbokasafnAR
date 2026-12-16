@@ -1,0 +1,58 @@
+.night-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.night-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(#070d20, #14233a 60%, #1c2d42);
+  opacity: 0;
+}
+
+/* Two curtains: vertical rays, a bright lower edge, soft on all sides. */
+.night-sky i {
+  position: absolute;
+  top: 4%;
+  left: -15%;
+  width: 115%;
+  height: 40%;
+  background:
+    repeating-linear-gradient(92deg, #0000 0 3%, #070d2066 5%, #0000 8% 11%, #070d2044 13%, #0000 17%),
+    linear-gradient(to top, #0000, #4dff9499 14%, #3fd98a55 45%, #8557db33 75%, #0000);
+  filter: blur(7px);
+  mask-image: radial-gradient(closest-side, #000 25%, #0000);
+  transform: rotate(-7deg) skewX(-8deg);
+  animation: night-sky 26s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.night-sky i + i {
+  top: 0;
+  left: 25%;
+  width: 95%;
+  height: 32%;
+  opacity: 0.6;
+  animation-duration: 37s;
+  animation-direction: alternate-reverse;
+}
+
+.is-night .night-sky i {
+  animation-play-state: running;
+}
+
+@keyframes night-sky {
+  to {
+    transform: translateX(7%) rotate(-3deg) skewX(6deg) scaleY(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night-sky i {
+    animation: none;
+  }
+}

@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
 import { variantsOf } from '../data/houses.js';
+import { createArNight } from '../night/ar-night.js';
+import { nightEnabled } from '../night/night.js';
 import { STAND, houseScale } from '../exhibit.js';
 import { placeExhibit, trackingSettings } from './placement.js';
 import { createPlaqueTexture } from './plaque.js';
@@ -146,7 +148,7 @@ function watchCameraSize(mindar, onError) {
  * Starts the camera and tracking. Models are downloaded only when their
  * image is recognised for the first time. `onFound(house)` and `onLost()` follow
  * the tracking; `onExhibit(house, exhibit)` reports an exhibit put on the stand.
- * Resolves once tracking runs; rejects if the camera cannot be opened.
+ * Resolves once tracking runs, with `setNight(night)`; rejects if the camera cannot be opened.
  */
 export async function startAr({
   container,
@@ -168,6 +170,7 @@ export async function startAr({
   });
   const { renderer, scene, camera } = mindar;
   addLights(scene);
+  const night = nightEnabled ? createArNight({ scene, container }) : null;
 
   for (const house of houses) {
     const anchor = mindar.addAnchor(house.targetIndex);
@@ -181,7 +184,7 @@ export async function startAr({
       buildExhibit(house, height / width, renderer.capabilities.getMaxAnisotropy())
         .then((exhibit) => {
           anchor.group.add(exhibit.group);
-          onExhibit(house, exhibit);
+          onExhibit(house, night?.addExhibit(exhibit) ?? exhibit);
           // The other states follow, so that switching is immediate. A failure
           // here is not shown: the switch button tries again.
           for (const state of variantsOf(house)) exhibit.load(state).catch(() => {});
@@ -195,9 +198,15 @@ export async function startAr({
 
   await mindar.start();
   watchCameraSize(mindar, onCameraError);
-  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+  let last = performance.now();
+  renderer.setAnimationLoop((now) => {
+    night?.update(Math.min(0.1, Math.max(0, now - last) / 1000));
+    last = now;
+    renderer.render(scene, camera);
+  });
   addEventListener('pagehide', () => {
     renderer.setAnimationLoop(null);
     mindar.stop();
   });
+  return { setNight: (value) => night?.set(value) };
 }
