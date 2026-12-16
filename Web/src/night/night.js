@@ -1,5 +1,5 @@
 // Night mode shared by the AR page and the house page: the switch and the timing.
-import { t } from '../i18n/index.js';
+import { localize, t } from '../i18n/index.js';
 
 // Night, stories and weather are on for everyone. ?night=0 opens the plain
 // version: a way out on a phone that cannot keep up.
@@ -54,11 +54,9 @@ export function createNightSwitch(onChange) {
   const group = document.createElement('div');
   group.className = 'variant-switch';
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', t('nightSwitch'));
   const buttons = [false, true].map((night) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = t(night ? 'night' : 'day');
     button.addEventListener('click', () => {
       press(night);
       onChange(night);
@@ -69,6 +67,10 @@ export function createNightSwitch(onChange) {
     buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(Boolean(index) === night)));
   }
   press(false);
+  localize(() => {
+    group.setAttribute('aria-label', t('nightSwitch'));
+    buttons.forEach((button, index) => (button.textContent = t(index ? 'night' : 'day')));
+  });
   group.append(...buttons);
   return group;
 }

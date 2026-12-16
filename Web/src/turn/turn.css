@@ -1,0 +1,57 @@
+.turn-button {
+  position: absolute;
+  z-index: 3;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: #f2f2f2;
+  background: #313233d9;
+  border: 1px solid #8886;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.turn-button:active {
+  color: #111;
+  background: #fff;
+}
+
+.turn-button svg {
+  display: block;
+  width: 24px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.turn-button.is-left {
+  left: 8px;
+}
+
+.turn-button.is-right {
+  right: 8px;
+}
+
+.turn-button[hidden] {
+  display: none;
+}
+
+/* House page: beside the slab, above the AR button. */
+model-viewer .turn-button {
+  bottom: 4.75rem;
+}
+
+/* AR page: ar-turn.js sets the height. */
+.ar-view > .turn-button {
+  top: 0;
+  transition: transform 0.3s ease;
+}

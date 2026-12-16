@@ -1,10 +1,12 @@
 import '@google/model-viewer';
 import '../styles/main.css';
-import { findHouse, isAvailable, plaqueLines, variantsOf, visitorText } from '../data/houses.js';
+import { findHouse, houses, isAvailable, plaqueLines, variantsOf, visitorText } from '../data/houses.js';
 import { STAND, houseScale } from '../exhibit.js';
-import { t } from '../i18n/index.js';
+import { localize, t } from '../i18n/index.js';
+import { createLanguageSwitch } from '../i18n/language-switch.js';
 import { addNight } from '../night/house-night.js';
 import { nightEnabled } from '../night/night.js';
+import { createTurnButtons, createTurner } from '../turn/turn.js';
 import { createVariantSwitch } from '../variant-switch.js';
 
 // Draco decoder served by the site itself. model-viewer reads this global when
@@ -18,8 +20,48 @@ function element(tag, properties = {}, children = []) {
   return node;
 }
 
+function notice(key) {
+  const node = element('p', { className: 'notice' });
+  localize(() => (node.textContent = t(key)));
+  return node;
+}
+
 function modelAlt(house) {
   return `${t('modelAlt')}: ${house.title}, ${house.years}`;
+}
+
+// The arrows move the camera around the house, which looks the same as turning the
+// house with its stand. A drag by hand in between is kept.
+function createTurning(viewer) {
+  let last = null;
+  let angle = 0;
+  let theta = null; // own count: getCameraOrbit() is one drawn frame behind
+  viewer.addEventListener('camera-change', ({ detail }) => {
+    if (detail.source === 'user-interaction') theta = null;
+  });
+  function frame(now) {
+    const moved = turner.step(Math.min(0.1, Math.max(0, now - last) / 1000));
+    last = now;
+    if (!moved) {
+      last = null;
+      return;
+    }
+    const orbit = viewer.getCameraOrbit();
+    theta = (theta ?? orbit.theta) - (turner.angle - angle);
+    viewer.cameraOrbit = `${theta}rad ${orbit.phi}rad ${orbit.radius}m`;
+    viewer.jumpCameraToGoal();
+    angle = turner.angle;
+    requestAnimationFrame(frame);
+  }
+  const turner = createTurner(() => {
+    if (last !== null) return;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  });
+  const buttons = createTurnButtons(turner);
+  for (const button of buttons) button.hidden = true;
+  viewer.addEventListener('load', () => buttons.forEach((button) => (button.hidden = false)), { once: true });
+  return buttons;
 }
 
 // The house is the main model (AR is only offered for `src`). The stand
@@ -29,7 +71,6 @@ function createViewer(house) {
   const scale = houseScale(house);
   const attributes = {
     src: house.model,
-    alt: modelAlt(house),
     scale: `${scale} ${scale} ${scale}`,
     ar: '',
     'ar-modes': 'webxr scene-viewer quick-look',
@@ -53,9 +94,12 @@ function createViewer(house) {
     slot: 'ar-button',
     type: 'button',
     className: 'ar-button',
-    textContent: t('viewInAr'),
   });
-  viewer.append(...extras, arButton);
+  localize(() => {
+    arButton.textContent = t('viewInAr');
+    viewer.alt = modelAlt(houses.find(({ model }) => model === viewer.getAttribute('src')) ?? house);
+  });
+  viewer.append(...extras, arButton, ...createTurning(viewer));
 
   // The camera is framed before the extra model is moved: frame it again, also
   // after a switch to another state.
@@ -72,7 +116,7 @@ function createViewer(house) {
 
   viewer.addEventListener('error', (event) => {
     if (event.detail?.type !== 'loadfailure') return;
-    viewer.replaceWith(element('p', { className: 'notice', textContent: t('modelError') }));
+    viewer.replaceWith(notice('modelError'));
   });
 
   return viewer;
@@ -108,8 +152,8 @@ function showModel(viewer, house) {
   viewer.cameraOrbit = viewer.getCameraOrbit().toString();
   viewer.maxFieldOfView = framedAngle(viewer, viewer.getMaximumFieldOfView());
   viewer.fieldOfView = framedAngle(viewer, viewer.getFieldOfView());
+  viewer.setAttribute('src', house.model);
   viewer.alt = modelAlt(house);
-  viewer.src = house.model;
   if (house.plaque) viewer.querySelector('extra-model:last-of-type').setAttribute('src', house.plaque);
 }
 
@@ -154,7 +198,9 @@ const id = new URLSearchParams(location.search).get('id');
 const house = findHouse(id);
 
 const main = document.querySelector('main');
-const back = element('a', { href: 'index.html', className: 'back', textContent: t('back') });
+const back = element('a', { href: 'index.html', className: 'back' });
+localize(() => (back.textContent = t('back')));
+const top = element('div', { className: 'page-top' }, [back, createLanguageSwitch()]);
 
 if (house) {
   document.title = house.title;
@@ -162,10 +208,11 @@ if (house) {
   fillPlaque(plaque, house);
   const exhibit = isAvailable(house)
     ? createExhibit(house, plaque)
-    : [element('p', { className: 'notice', textContent: t('comingSoon') })];
+    : [notice('comingSoon')];
   const withNight = nightEnabled && isAvailable(house);
-  main.append(back, ...(withNight ? addNight(...exhibit) : exhibit), plaque);
+  main.append(top, ...(withNight ? addNight(...exhibit) : exhibit), plaque);
 } else {
-  document.title = t('notFound');
-  main.append(element('h1', { textContent: t('notFound') }), back);
+  const heading = element('h1');
+  localize(() => (document.title = heading.textContent = t('notFound')));
+  main.append(top, heading);
 }

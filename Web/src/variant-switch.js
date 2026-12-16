@@ -1,5 +1,5 @@
 import { variantLabel, variantsOf } from './data/houses.js';
-import { t } from './i18n/index.js';
+import { localize, t } from './i18n/index.js';
 
 /**
  * Buttons that switch between the states of one building, e.g. "1968 | 2004".
@@ -14,7 +14,7 @@ export function createVariantSwitch(current, { load, show }) {
   const group = document.createElement('div');
   group.className = 'variant-switch';
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', t('variantSwitch'));
+  localize(() => group.setAttribute('aria-label', t('variantSwitch')));
 
   const buttons = new Map();
   let shown = current;

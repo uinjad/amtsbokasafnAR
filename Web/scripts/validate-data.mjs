@@ -117,10 +117,28 @@ function readNodes(path) {
   );
 }
 
+// Interface texts: both languages have the same keys, all filled in.
+const [base, other] = ['is', 'en'].map((language) =>
+  JSON.parse(readFileSync(resolve(root, `src/i18n/${language}.json`), 'utf8')),
+);
+for (const key of new Set([...Object.keys(base), ...Object.keys(other)])) {
+  for (const [language, texts] of [['is', base], ['en', other]]) {
+    if (typeof texts[key] !== 'string' || texts[key].trim() === '') errors.push(`${language}.json: "${key}" is missing`);
+  }
+}
+
 // stories.json: texts bound to parts of a model, see src/data/schema.md.
 const AT_TOLERANCE = 0.15; // metres
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isVector = (value) => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+const LANGUAGES = ['is', 'en'];
+function checkWords(name, entry, fields) {
+  for (const language of LANGUAGES) {
+    for (const field of fields) {
+      if (!isText(entry[language]?.[field])) errors.push(`${name}: "${language}.${field}" must be a non-empty string`);
+    }
+  }
+}
 const stories = JSON.parse(readFileSync(resolve(root, 'src/data/stories.json'), 'utf8'));
 const nodesOf = new Map();
 for (const house of houses) {
@@ -140,9 +158,7 @@ for (const [id, { stories: list, finale }] of Object.entries(stories)) {
   if (!Array.isArray(list) || list.length === 0) errors.push(`stories.json ${id}: no stories`);
   for (const [index, story] of (list ?? []).entries()) {
     const name = `stories.json ${id} #${index + 1}`;
-    for (const field of ['title', 'text', 'reveal']) {
-      if (!isText(story[field])) errors.push(`${name}: "${field}" must be a non-empty string`);
-    }
+    checkWords(name, story, ['title', 'text', 'reveal']);
     if (!isVector(story.normal) || !story.normal.some(Boolean)) errors.push(`${name}: "normal" must be a direction`);
     if (!isVector(story.at)) errors.push(`${name}: "at" must be three numbers`);
     if (!nodes.has(story.node)) {
@@ -156,7 +172,7 @@ for (const [id, { stories: list, finale }] of Object.entries(stories)) {
     }
   }
   if (finale === undefined) continue;
-  if (!isText(finale.text) || !isText(finale.reveal)) errors.push(`stories.json ${id}: finale needs "text" and "reveal"`);
+  checkWords(`stories.json ${id} finale`, finale, ['text', 'reveal']);
   const variants = houses.find((house) => house.id === id).variants ?? [];
   if (finale.next !== undefined && !variants.includes(finale.next)) {
     errors.push(`stories.json ${id}: finale "next" must be another state of the house`);

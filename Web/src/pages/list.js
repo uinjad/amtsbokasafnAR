@@ -1,8 +1,10 @@
 import '../styles/main.css';
 import { houses, isAvailable } from '../data/houses.js';
-import { setPageHeading, t } from '../i18n/index.js';
+import { localize, setPageHeading, t } from '../i18n/index.js';
+import { createLanguageSwitch } from '../i18n/language-switch.js';
 
 setPageHeading('listTitle');
+document.querySelector('main').prepend(createLanguageSwitch());
 
 const list = document.getElementById('house-list');
 
@@ -24,7 +26,7 @@ for (const house of houses) {
   } else {
     const badge = document.createElement('span');
     badge.className = 'coming-soon';
-    badge.textContent = t('comingSoon');
+    localize(() => (badge.textContent = t('comingSoon')));
     address.append(badge);
     item.className = 'coming';
     item.append(address, years);

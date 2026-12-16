@@ -2,7 +2,7 @@
 // shared by the AR page and the house page: the lights, the text, the progress.
 // Where the lights are drawn is up to the page.
 import storyData from '../data/stories.json';
-import { t } from '../i18n/index.js';
+import { getLanguage, localize, t } from '../i18n/index.js';
 import './stories.css';
 
 const REVEAL_DELAY_MS = 1500;
@@ -55,17 +55,29 @@ export function createTeller({ onOpen, onFinish }) {
     });
   }
 
+  // Fills in the open text and the labels, in the current language.
+  function write() {
+    buttons.forEach((button, index) => {
+      const story = storiesOf(house)[index];
+      button.setAttribute('aria-label', `${t('storyLight')}: ${story[getLanguage()].title}`);
+    });
+    if (!current) return;
+    const words = current.story[getLanguage()];
+    title.textContent = words.title ?? '';
+    title.hidden = !words.title;
+    text.textContent = words.text;
+    reveal.textContent = words.reveal;
+    next.setAttribute('aria-label', t(current.revealed ? 'storyClose' : 'storyContinue'));
+  }
+  localize(write);
+
   function show(story, isFinale) {
     clearTimeout(timer);
     current = { story, isFinale, revealed: false };
-    title.textContent = story.title ?? '';
-    title.hidden = !story.title;
-    text.textContent = story.text;
-    reveal.textContent = story.reveal;
+    write();
     // Takes its place from the start, so the panel does not grow later.
     reveal.classList.remove('is-shown');
     element.classList.toggle('is-finale', isFinale);
-    next.setAttribute('aria-label', t('storyContinue'));
     element.hidden = false;
     timer = setTimeout(revealNow, REVEAL_DELAY_MS);
     refreshLights();
@@ -75,7 +87,7 @@ export function createTeller({ onOpen, onFinish }) {
     clearTimeout(timer);
     current.revealed = true;
     reveal.classList.add('is-shown');
-    next.setAttribute('aria-label', t('storyClose'));
+    write();
     if (current.isFinale) {
       onFinish();
       hintNext(current.story.next);
@@ -152,14 +164,14 @@ export function createTeller({ onOpen, onFinish }) {
     lights(newHouse) {
       close();
       house = newHouse;
-      buttons = storiesOf(house).map((story, index) => {
+      buttons = storiesOf(house).map((_, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'story-light';
-        button.setAttribute('aria-label', `${t('storyLight')}: ${story.title}`);
         button.addEventListener('click', (event) => open(nearest(event, index)));
         return button;
       });
+      write();
       refreshLights();
       return buttons;
     },

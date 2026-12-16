@@ -1,7 +1,8 @@
 import '../styles/main.css';
 import '../ar/ar.css';
 import { houses, isAvailable, variantsOf } from '../data/houses.js';
-import { setPageHeading, t } from '../i18n/index.js';
+import { localize, setPageHeading, t } from '../i18n/index.js';
+import { createLanguageSwitch } from '../i18n/language-switch.js';
 import { createNightSwitch, nightEnabled } from '../night/night.js';
 import { createVariantSwitch } from '../variant-switch.js';
 
@@ -16,11 +17,15 @@ const startButton = document.getElementById('ar-start');
 const status = document.getElementById('ar-status');
 const switchSlot = document.getElementById('ar-switch');
 
-startButton.textContent = t('arStart');
-document.getElementById('ar-intro-text').textContent = t('arIntro');
-document.getElementById('ar-hint').textContent = t('arHint');
-document.getElementById('ar-loading').textContent = t('arLoading');
-for (const back of document.querySelectorAll('.ar-back')) back.textContent = t('back');
+// The language is chosen first, before the phone asks about the camera.
+intro.querySelector('.back').after(createLanguageSwitch());
+localize(() => {
+  startButton.textContent = t('arStart');
+  document.getElementById('ar-intro-text').textContent = t('arIntro');
+  document.getElementById('ar-hint').textContent = t('arHint');
+  document.getElementById('ar-loading').textContent = t('arLoading');
+  for (const back of document.querySelectorAll('.ar-back')) back.textContent = t('back');
+});
 
 const tracked = houses.filter((house) => house.targetIndex !== null && isAvailable(house));
 

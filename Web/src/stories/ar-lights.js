@@ -41,14 +41,14 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
   // whole picture then moves up by the missing distance while the text is open.
   let shift = 0;
   let wait = 0;
-  function makeRoom(group, seconds) {
+  function makeRoom(exhibit, seconds) {
     wait -= seconds;
     if (wait > 0) return;
     wait = 0.25;
     let missing = 0;
     if (teller.isOpen) {
-      if (!group) return; // image lost for a moment
-      world.set(0, 0, STAND.front).applyMatrix4(group.matrixWorld);
+      if (!exhibit) return; // image lost for a moment
+      world.set(0, 0, exhibit.table.userData.front).applyMatrix4(exhibit.group.matrixWorld);
       const [, bottom] = project();
       missing = bottom + CLEARANCE_PX - teller.element.getBoundingClientRect().top;
       missing = Math.min(Math.max(0, missing), container.clientHeight * MAX_SHIFT);
@@ -63,14 +63,15 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
   return {
     close: teller.close,
 
-    // Once per frame. `group`: the exhibit in view, or null.
-    update(group, shownHouse, seconds) {
-      if (group) {
+    // Once per frame. `exhibit`: { group, table, house } in view, or null.
+    update(exhibit, seconds) {
+      if (exhibit) {
+        const { table, house: shownHouse } = exhibit;
         setHouse(shownHouse);
         for (const { button, position, normal } of lights) {
-          world.copy(position).applyMatrix4(group.matrixWorld);
+          world.copy(position).applyMatrix4(table.matrixWorld);
           // The camera is in the origin. A side turned away hides its light.
-          direction.copy(normal).transformDirection(group.matrixWorld);
+          direction.copy(normal).transformDirection(table.matrixWorld);
           const visible = direction.dot(world) < -0.12 * world.length();
           button.style.visibility = visible ? '' : 'hidden';
           if (!visible) continue;
@@ -78,9 +79,9 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
           button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         }
       }
-      layer.style.visibility = group ? '' : 'hidden';
-      for (const { button } of group ? [] : lights) button.style.visibility = 'hidden';
-      makeRoom(group, seconds);
+      layer.style.visibility = exhibit ? '' : 'hidden';
+      for (const { button } of exhibit ? [] : lights) button.style.visibility = 'hidden';
+      makeRoom(exhibit, seconds);
     },
   };
 }

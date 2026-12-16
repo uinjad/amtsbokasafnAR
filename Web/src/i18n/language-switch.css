@@ -1,0 +1,58 @@
+.language-switch {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.language-switch button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: none;
+  border: 1px solid #8886;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.language-switch button[aria-pressed='true'] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.language-switch svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.2rem;
+  border-radius: 2px;
+}
+
+/* First screen of the AR page: the first thing to choose. */
+#ar-intro .language-switch {
+  margin: 0.75rem 0 1.5rem;
+}
+
+#ar-intro .language-switch button {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.9rem;
+  font-size: 1.05rem;
+}
+
+#ar-intro .language-switch svg {
+  width: 3.5rem;
+  height: 2.4rem;
+}
+
+.page-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}

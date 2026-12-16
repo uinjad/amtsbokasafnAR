@@ -5,30 +5,57 @@
         "node": "Door_East",
         "at": [0.32, 1.65, 3.22],
         "normal": [0, 0, 1],
-        "title": "Safnið bjó heima hjá honum",
-        "text": "Fyrsti amtsbókavörðurinn hét Andreas Mohr. Hann fékk engin laun.",
-        "reveal": "Bækurnar fengu samt húsaskjól, hér, heima hjá honum."
+        "is": {
+          "title": "Safnið bjó heima hjá honum",
+          "text": "Fyrsti amtsbókavörðurinn hét Andreas Mohr. Hann fékk engin laun.",
+          "reveal": "Bækurnar fengu samt húsaskjól, hér, heima hjá honum."
+        },
+        "en": {
+          "title": "The library lived with him",
+          "text": "The first librarian was Andreas Mohr. He was never paid.",
+          "reveal": "But the books had a roof over their heads: here, in his own home."
+        }
       },
       {
         "node": "Window_East_2",
         "at": [2.99, 1.65, 3.22],
         "normal": [0, 0, 1],
-        "title": "Gjafir yfir hafið",
-        "text": "Margar fyrstu bókanna voru gjafir.",
-        "reveal": "Þær komu alla leið frá Danmörku, yfir hafið og inn fjörðinn."
+        "is": {
+          "title": "Gjafir yfir hafið",
+          "text": "Margar fyrstu bókanna voru gjafir.",
+          "reveal": "Þær komu alla leið frá Danmörku, yfir hafið og inn fjörðinn."
+        },
+        "en": {
+          "title": "Gifts from across the sea",
+          "text": "Many of the first books were gifts.",
+          "reveal": "They came all the way from Denmark, over the sea and up the fjord."
+        }
       },
       {
         "node": "REC_Chimney",
         "at": [1.73, 6.5, 0.44],
         "normal": [0, 0.5, 1],
-        "title": "Húsið sem stóð eftir",
-        "text": "Árið 1901 brann heil röð húsa hér við götuna.",
-        "reveal": "Þetta stóð eftir. Það er elsta hús Akureyrar."
+        "is": {
+          "title": "Húsið sem stóð eftir",
+          "text": "Árið 1901 brann heil röð húsa hér við götuna.",
+          "reveal": "Þetta stóð eftir. Það er elsta hús Akureyrar."
+        },
+        "en": {
+          "title": "The house that was left",
+          "text": "In 1901 a whole row of houses burned down on this street.",
+          "reveal": "This one was left standing. It is the oldest house in Akureyri."
+        }
       }
     ],
     "finale": {
-      "text": "Svo hætti Mohr, og safnið var á hrakhólum.",
-      "reveal": "Hvert fóru bækurnar?"
+      "is": {
+        "text": "Svo hætti Mohr, og safnið var á hrakhólum.",
+        "reveal": "Hvert fóru bækurnar?"
+      },
+      "en": {
+        "text": "Then Mohr stepped down, and the library had no home.",
+        "reveal": "Where did the books go?"
+      }
     }
   },
   "brekkugata-17": {
@@ -37,31 +64,58 @@
         "node": "Roof_1968",
         "at": [-24.5, 8.6, 10],
         "normal": [0, 1, 0.6],
-        "title": "Skáldið og þakið",
-        "text": "Skáldið Davíð Stefánsson var amtsbókavörður í 27 ár. Hann vildi ekki flatt þak og ekki „hús í hversdagslegum kassastíl“.",
-        "reveal": "Þakið varð flatt. Og það hefur oft valdið vandræðum."
+        "is": {
+          "title": "Skáldið og þakið",
+          "text": "Skáldið Davíð Stefánsson var amtsbókavörður í 27 ár. Hann vildi ekki flatt þak og ekki „hús í hversdagslegum kassastíl“.",
+          "reveal": "Þakið varð flatt. Og það hefur oft valdið vandræðum."
+        },
+        "en": {
+          "title": "The poet and the roof",
+          "text": "The poet Davíð Stefánsson was librarian for 27 years. He did not want a flat roof, or a house in an “everyday box style”.",
+          "reveal": "The roof was built flat. And it has often caused trouble."
+        }
       },
       {
         "node": "Glazing_Old_Hall",
         "at": [-2.5, 4.2, 12.14],
         "normal": [0, 0, 1],
-        "title": "Tvisvar teiknað",
-        "text": "Tveir ungir arkitektar unnu samkeppni um húsið á fjórða áratugnum. Þá vantaði peninga.",
-        "reveal": "Þegar loks var byggt teiknuðu þeir allt upp á nýtt."
+        "is": {
+          "title": "Tvisvar teiknað",
+          "text": "Tveir ungir arkitektar unnu samkeppni um húsið á fjórða áratugnum. Þá vantaði peninga.",
+          "reveal": "Þegar loks var byggt teiknuðu þeir allt upp á nýtt."
+        },
+        "en": {
+          "title": "Drawn twice",
+          "text": "In the 1930s two young architects won the competition for this building. Then the money ran short.",
+          "reveal": "When it was finally built, they drew it all over again."
+        }
       },
       {
         "node": "Door_Old_Hall",
         "at": [-15.15, 1.5, 12.2],
         "normal": [0, 0, 1],
-        "title": "Loksins heima",
-        "text": "9. nóvember 1968 var húsið vígt.",
-        "reveal": "Þá hafði safnið verið á hrakhólum í 140 ár."
+        "is": {
+          "title": "Loksins heima",
+          "text": "9. nóvember 1968 var húsið vígt.",
+          "reveal": "Þá hafði safnið verið á hrakhólum í 140 ár."
+        },
+        "en": {
+          "title": "Home at last",
+          "text": "On 9 November 1968 the building was opened.",
+          "reveal": "The library had been moving from place to place for 140 years."
+        }
       }
     ],
     "finale": {
-      "text": "Húsið þótti glæsilegt.",
-      "reveal": "Og varð of lítið.",
-      "next": "brekkugata-17-2004"
+      "next": "brekkugata-17-2004",
+      "is": {
+        "text": "Húsið þótti glæsilegt.",
+        "reveal": "Og varð of lítið."
+      },
+      "en": {
+        "text": "People found it magnificent.",
+        "reveal": "Then it became too small."
+      }
     }
   },
   "brekkugata-17-2004": {
@@ -70,25 +124,46 @@
         "node": "Glazing_New_Hall",
         "at": [18.2, 5.2, 11.55],
         "normal": [0, 0, 1],
-        "title": "25 tillögur, 17 ár",
-        "text": "Árið 1987 var ákveðið að stækka safnið. 25 tillögur bárust og Guðmundur Jónsson vann.",
-        "reveal": "Viðbyggingin var tekin í notkun í mars 2004."
+        "is": {
+          "title": "25 tillögur, 17 ár",
+          "text": "Árið 1987 var ákveðið að stækka safnið. 25 tillögur bárust og Guðmundur Jónsson vann.",
+          "reveal": "Viðbyggingin var tekin í notkun í mars 2004."
+        },
+        "en": {
+          "title": "25 designs, 17 years",
+          "text": "In 1987 the town decided to enlarge the library. 25 designs came in, and Guðmundur Jónsson won.",
+          "reveal": "The extension opened in March 2004."
+        }
       },
       {
         "node": "Glazing_Old_Hall",
         "at": [-12, 4.2, 12.14],
         "normal": [0, 0, 1],
-        "title": "Eitt eintak af hverri bók",
-        "text": "Af hverri bók sem prentuð er á Íslandi á eintak að koma hingað.",
-        "reveal": "Líka af þeim sem enginn les."
+        "is": {
+          "title": "Eitt eintak af hverri bók",
+          "text": "Af hverri bók sem prentuð er á Íslandi á eintak að koma hingað.",
+          "reveal": "Líka af þeim sem enginn les."
+        },
+        "en": {
+          "title": "One copy of every book",
+          "text": "A copy of every book printed in Iceland is meant to come here.",
+          "reveal": "Even the ones nobody reads."
+        }
       },
       {
         "node": "Entrance_Glazing",
         "at": [6.71, 2.2, 5.78],
         "normal": [0, 0, 1],
-        "title": "Þú ert hér",
-        "text": "Bækurnar fluttu hús úr húsi í 140 ár.",
-        "reveal": "Nú stendur þú inni hjá þeim."
+        "is": {
+          "title": "Þú ert hér",
+          "text": "Bækurnar fluttu hús úr húsi í 140 ár.",
+          "reveal": "Nú stendur þú inni hjá þeim."
+        },
+        "en": {
+          "title": "You are here",
+          "text": "For 140 years the books moved from house to house.",
+          "reveal": "Now you are standing in their home."
+        }
       }
     ]
   }

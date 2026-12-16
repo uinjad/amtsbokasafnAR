@@ -1,6 +1,6 @@
 // Sound of the wind, made from filtered noise: no audio files. Silent until the
 // visitor turns it on, because the exhibition stands in a library.
-import { t } from '../i18n/index.js';
+import { localize, t } from '../i18n/index.js';
 
 const VOLUME = 1.3; // the filters leave little of the noise: peaks stay below 0.5
 const FADE_SECONDS = 1.2; // time constant: the wind rises and dies down slowly
@@ -61,8 +61,10 @@ export function createWindSound() {
   const element = document.createElement('button');
   element.type = 'button';
   element.className = 'sound-button';
-  element.textContent = t('sound');
-  element.setAttribute('aria-label', t('windSound'));
+  localize(() => {
+    element.textContent = t('sound');
+    element.setAttribute('aria-label', t('windSound'));
+  });
   element.hidden = true;
 
   let context = null;

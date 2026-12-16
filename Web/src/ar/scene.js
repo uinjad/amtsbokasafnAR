@@ -6,7 +6,8 @@ import { variantsOf } from '../data/houses.js';
 import { createArNight } from '../night/ar-night.js';
 import { nightEnabled } from '../night/night.js';
 import { STAND, houseScale } from '../exhibit.js';
-import { placeExhibit, trackingSettings } from './placement.js';
+import { createArTurn } from '../turn/ar-turn.js';
+import { placeExhibit, trackingSettings, turnTable } from './placement.js';
 import { createPlaqueTexture } from './plaque.js';
 
 let loader = null;
@@ -40,8 +41,11 @@ function loadModel(path) {
 async function buildExhibit(house, aspect, maxAnisotropy) {
   const [standModel] = await Promise.all([loadModel(STAND.model), loadModel(house.model)]);
   const group = new Group();
+  const table = new Group(); // everything that turns: slab, plaque, house
+  turnTable(table, 0);
+  group.add(table);
   const stand = standModel.clone(); // shared by all exhibits
-  group.add(stand);
+  table.add(stand);
   placeExhibit(group, aspect);
 
   // Typed text needs its own material: clones share the original one.
@@ -75,9 +79,9 @@ async function buildExhibit(house, aspect, maxAnisotropy) {
   let shown = [];
   function show(state) {
     const { parts, texture } = states.get(state.id);
-    group.remove(...shown);
+    table.remove(...shown);
     shown = parts;
-    group.add(...parts);
+    table.add(...parts);
     plaque.visible = texture !== null; // a drawn plaque covers the blank sheet
     plaque.material.map = texture;
     plaque.material.needsUpdate = true;
@@ -85,7 +89,7 @@ async function buildExhibit(house, aspect, maxAnisotropy) {
 
   await load(house);
   show(house);
-  return { group, load, show };
+  return { group, table, load, show };
 }
 
 function addLights(scene) {
@@ -171,6 +175,8 @@ export async function startAr({
   const { renderer, scene, camera } = mindar;
   addLights(scene);
   const night = nightEnabled ? createArNight({ scene, camera, renderer, container }) : null;
+  const turn = createArTurn({ container, camera });
+  const exhibits = [];
 
   for (const house of houses) {
     const anchor = mindar.addAnchor(house.targetIndex);
@@ -184,6 +190,7 @@ export async function startAr({
       buildExhibit(house, height / width, renderer.capabilities.getMaxAnisotropy())
         .then((exhibit) => {
           anchor.group.add(exhibit.group);
+          exhibits.push(exhibit);
           onExhibit(house, night?.addExhibit(house, exhibit) ?? exhibit);
           // The other states follow, so that switching is immediate. A failure
           // here is not shown: the switch button tries again.
@@ -200,7 +207,9 @@ export async function startAr({
   watchCameraSize(mindar, onCameraError);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
-    night?.update(Math.min(0.1, Math.max(0, now - last) / 1000));
+    const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
+    turn.update(exhibits.find(({ group }) => group.parent.visible) ?? null, seconds);
+    night?.update(seconds);
     last = now;
     renderer.render(scene, camera);
   });

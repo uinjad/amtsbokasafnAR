@@ -24,6 +24,22 @@ export function placeExhibit(exhibit, aspect) {
   exhibit.position.set(0, -aspect / 2, PLACEMENT.standGap + STAND.back * scale);
 }
 
+// Turns the table (slab, plaque and house) by `angle` around the centre of the
+// slab. Its corners reach farther back than its edge, so the table also moves
+// towards the visitor by that much and never cuts through the image.
+const SLAB_CENTRE = (STAND.front - STAND.back) / 2;
+const HALF_DEPTH = (STAND.front + STAND.back) / 2;
+
+export function turnTable(table, angle) {
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  const reach = Math.abs(sin) * (STAND.width / 2) + Math.abs(cos) * HALF_DEPTH;
+  const forward = Math.max(0, reach - HALF_DEPTH);
+  table.rotation.y = angle;
+  table.position.set(-sin * SLAB_CENTRE, 0, (1 - cos) * SLAB_CENTRE + forward);
+  table.userData.front = SLAB_CENTRE + forward + reach; // front edge, for the buttons
+}
+
 // MindAR tracking settings, a One Euro filter on the anchor pose (MindAR docs,
 // "Tracking Config"). MindAR measures time in milliseconds, so filterMinCF 0.001
 // means a 1 Hz cutoff at rest. Lower filterMinCF means less jitter; higher

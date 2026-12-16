@@ -100,13 +100,14 @@ export function createArNight({ scene, camera, renderer, container }) {
   const sound = createWindSound();
   container.parentElement.append(sound.element);
   let active = null; // exhibit in view
+  const smokeAt = new Vector3();
 
   const lightsOnHouse = createArLights({
     container,
     camera,
     onOpen(story) {
       if (!active || still.matches) return;
-      const part = boxOf(active.group, active.group.getObjectByName(story.node));
+      const part = boxOf(active.table, active.table.getObjectByName(story.node));
       active.uniforms.uPartMin.value.copy(part.min);
       active.uniforms.uPartMax.value.copy(part.max);
       active.uniforms.uSweep.value = 0;
@@ -144,9 +145,10 @@ export function createArNight({ scene, camera, renderer, container }) {
     for (const { uniforms } of exhibits) uniforms.uLamps.value = timeline.lamps;
   }
 
-  // Bounds of a part of the exhibit, in exhibit metres.
-  function boxOf(group, object) {
-    const toExhibit = new Matrix4().copy(group.matrixWorld).invert();
+  // Bounds of a part of the exhibit, in exhibit metres. The exhibit is the table:
+  // it turns, and light falling from the windows turns with it.
+  function boxOf(table, object) {
+    const toExhibit = new Matrix4().copy(table.matrixWorld).invert();
     const box = new Box3();
     object.traverse((mesh) => {
       if (!mesh.geometry) return;
@@ -159,13 +161,14 @@ export function createArNight({ scene, camera, renderer, container }) {
 
   // Own materials for every mesh now on the stand: the originals are shared.
   // Also finds the outline of the windows, from which the light falls.
-  function adopt({ group, uniforms, materials, weather, house }) {
-    group.updateWorldMatrix(true, true);
+  function adopt(entry) {
+    const { table, uniforms, materials, weather, house } = entry;
+    table.updateWorldMatrix(true, true);
     const windows = new Box3();
-    group.traverse((mesh) => {
+    table.traverse((mesh) => {
       if (!mesh.material?.isMeshStandardMaterial || mesh.name === STAND.plaqueMesh) return;
       if (GLASS_MATERIAL.test(mesh.material.name)) {
-        windows.union(boxOf(group, mesh));
+        windows.union(boxOf(table, mesh));
       }
       if (materials.has(mesh.material)) {
         mesh.material = materials.get(mesh.material);
@@ -180,19 +183,20 @@ export function createArNight({ scene, camera, renderer, container }) {
       const { min, max } = windows;
       uniforms.uWindows.value.set(min.x, min.z, max.x, max.z);
     }
-    const sign = group.getObjectByName(SIGN_NODE);
-    const { min, max } = sign ? boxOf(group, sign) : { min: NOWHERE, max: NOWHERE };
+    const sign = table.getObjectByName(SIGN_NODE);
+    const { min, max } = sign ? boxOf(table, sign) : { min: NOWHERE, max: NOWHERE };
     uniforms.uSignMin.value.copy(min);
     uniforms.uSignMax.value.copy(max);
     uniforms.uSweep.value = 1;
 
-    const chimney = house.chimney && !still.matches ? group.getObjectByName(house.chimney) : null;
+    const chimney = house.chimney && !still.matches ? table.getObjectByName(house.chimney) : null;
     if (chimney) {
-      const box = boxOf(group, chimney);
-      weather.setChimney(box.getCenter(new Vector3()).setY(box.max.y));
+      const box = boxOf(table, chimney);
+      entry.chimneyTop = box.getCenter(new Vector3()).setY(box.max.y);
     } else {
-      weather.setChimney(null);
+      entry.chimneyTop = null;
     }
+    weather.setChimney(entry.chimneyTop);
   }
 
   return {
@@ -204,9 +208,10 @@ export function createArNight({ scene, camera, renderer, container }) {
 
     // Returns the exhibit with a `show` that keeps the night in every state.
     addExhibit(house, exhibit) {
-      const { group } = exhibit;
+      const { group, table } = exhibit;
       const entry = {
         group,
+        table,
         uniforms: {
           uToExhibit: { value: new Matrix4() },
           uLamps: { value: timeline.lamps },
@@ -245,16 +250,18 @@ export function createArNight({ scene, camera, renderer, container }) {
       const { dim } = timeline;
       active = exhibits.find(({ group }) => group.parent.visible) ?? null;
       if (active) {
-        const { group, uniforms, aurora, weather } = active;
-        group.updateWorldMatrix(true, false);
-        uniforms.uToExhibit.value.copy(group.matrixWorld).invert();
+        const { table, uniforms, aurora, weather, chimneyTop } = active;
+        table.updateWorldMatrix(true, false);
+        uniforms.uToExhibit.value.copy(table.matrixWorld).invert();
+        // Smoke rises where the chimney is now, but drifts with the wind as before.
+        if (chimneyTop) weather.setChimney(smokeAt.copy(chimneyTop).applyMatrix4(table.matrix));
         uniforms.uSweep.value = Math.min(1, uniforms.uSweep.value + seconds / SWEEP_SECONDS);
         active.flare = Math.min(1, active.flare + seconds / FLARE_SECONDS);
         uniforms.uFlare.value = Math.sin(Math.PI * active.flare) ** 2;
         aurora.update(dim, seconds);
         weather.update(still.matches ? 0 : dim, seconds);
       }
-      lightsOnHouse.update(active?.group ?? null, active?.house, seconds);
+      lightsOnHouse.update(active, seconds);
     },
   };
 }
