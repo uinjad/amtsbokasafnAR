@@ -47,17 +47,8 @@ export class TableCamera extends ExhibitCamera {
     this.onCamera(); // the visitor sees the room while the tracker still gets ready
   }
 
-  // MindAR calls this right after it made a controller and before it reads the
-  // first camera frame: the only moment to change how that controller works.
-  resize() {
-    if (this.controller && this.controller !== this.prepared) {
-      this.prepared = this.controller;
-      this.prepare(this.controller);
-    }
-    super.resize();
-  }
-
   prepare(controller) {
+    super.prepare(controller);
     const matrix = new Matrix4();
     const position = new Vector3();
     const rotation = new Quaternion();

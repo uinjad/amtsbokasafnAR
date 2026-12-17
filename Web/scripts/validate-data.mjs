@@ -1,6 +1,7 @@
 // Validates src/data/buildings.json. Exits with code 1 on any error.
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { decode } from '@msgpack/msgpack'; // MindAR's existing .mind decoder
 
 const root = resolve(import.meta.dirname, '..');
 const dataFile = resolve(root, 'src/data/buildings.json');
@@ -46,7 +47,7 @@ houses.forEach((house, index) => {
   }
 
   // Width of the building without its grounds, in metres: sets the size in table mode.
-  if (house.targetIndex !== null && !(house.buildingWidth > 0)) {
+  if (house.targetIndex !== null && !(Number.isFinite(house.buildingWidth) && house.buildingWidth > 0)) {
     errors.push(`${name}: "buildingWidth" must be a positive number for a house with a picture`);
   }
 
@@ -75,6 +76,29 @@ houses.forEach((house, index) => {
     }
   }
 });
+
+// Both trackers use the same contiguous indices. The table tracker then repeats
+// the pictures in the same order for the centre crops.
+for (const [file, copies] of [['targets.mind', 1], ['table.mind', 2]]) {
+  try {
+    const { v, dataList } = decode(readFileSync(resolve(root, 'public/targets', file)));
+    if (v !== 2 || !Array.isArray(dataList) || dataList.length !== targets.size * copies) {
+      errors.push(`${file}: expected ${targets.size * copies} targets in MindAR format v2`);
+      continue;
+    }
+    for (const index of targets) {
+      if (index >= targets.size) errors.push(`${file}: targetIndex ${index} is outside the full picture list`);
+    }
+    for (const [index, target] of dataList.entries()) {
+      if (!(target?.targetImage?.width > 0 && target.targetImage.height > 0 &&
+          target.trackingData?.length && target.matchingData?.length)) {
+        errors.push(`${file}: incomplete target ${index}`);
+      }
+    }
+  } catch (error) {
+    errors.push(`${file}: cannot read tracker: ${error.message}`);
+  }
+}
 
 // `variants`: states of one building that a visitor switches between. Both pages
 // swap them in place, so every state must carry the same list and scale.
@@ -122,18 +146,45 @@ function readNodes(path) {
   );
 }
 
+function isPublicGlb(model) {
+  if (typeof model !== 'string' || !model.endsWith('.glb')) return false;
+  const publicDir = resolve(root, 'public');
+  const path = resolve(publicDir, model);
+  if (!path.startsWith(publicDir + sep) || !statSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+  const file = readFileSync(path);
+  return file.length >= 20 && file.toString('ascii', 0, 4) === 'glTF' &&
+    file.readUInt32LE(4) === 2 && file.readUInt32LE(8) === file.length;
+}
+
 // `interior`: rooms under a roof that opens (table mode).
 for (const house of houses) {
   const { id: name, interior } = house ?? {};
   if (!interior) continue;
   if (house.variants) errors.push(`${name}: "interior" is not supported together with "variants"`);
-  if (typeof interior.model !== 'string' || !existsSync(resolve(root, 'public', interior.model))) {
-    errors.push(`${name}: "interior.model" must be an existing file in public/`);
+  if (!isPublicGlb(interior.model)) {
+    errors.push(`${name}: "interior.model" must be a GLB file in public/`);
   }
-  if (!(interior.cut?.height > 0)) errors.push(`${name}: "interior.cut.height" must be a positive number`);
-  const nodes = readNodes(house.model);
-  for (const node of [...(interior.lift ?? []), ...(interior.cut?.nodes ?? [])]) {
-    if (!nodes.has(node)) errors.push(`${name}: interior node "${node}" is not in the model`);
+  if (!Number.isFinite(interior.cut?.height) || interior.cut.height <= 0) {
+    errors.push(`${name}: "interior.cut.height" must be a positive number`);
+  }
+  const used = new Set();
+  for (const [key, list] of [['lift', interior.lift], ['cut.nodes', interior.cut?.nodes]]) {
+    if (!Array.isArray(list) || !list.length || !list.every((s) => typeof s === 'string' && s.trim())) {
+      errors.push(`${name}: "interior.${key}" must be a non-empty array of node names`);
+      continue;
+    }
+    for (const node of list) {
+      if (used.has(node)) errors.push(`${name}: duplicate interior node "${node}"`);
+      used.add(node);
+    }
+  }
+  try {
+    const nodes = readNodes(house.model);
+    for (const node of used) {
+      if (!nodes.has(node)) errors.push(`${name}: interior node "${node}" is not in the model`);
+    }
+  } catch (error) {
+    errors.push(`${name}: cannot check roof nodes: ${error.message}`);
   }
 }
 

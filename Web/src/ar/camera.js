@@ -1,12 +1,54 @@
 import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
 
+const TARGET_TIMEOUT_MS = 10_000;
+
+// A dropped connection should not require another camera permission prompt.
+async function loadTargets(controller, url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const request = new AbortController();
+    const timer = setTimeout(() => request.abort(), TARGET_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        signal: request.signal,
+        cache: attempt ? 'reload' : 'default',
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const targets = controller.addImageTargetsFromBuffer(await response.arrayBuffer());
+      if (!targets.dimensions.length) throw new Error('Empty tracker');
+      return targets;
+    } catch (cause) {
+      if (attempt) {
+        const error = new Error('Could not load image targets', { cause });
+        error.name = 'TrackerError';
+        throw error;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
 // MindAR 1.2.5 binds resize in its constructor, before camera permission.
 export class ExhibitCamera extends MindARThree {
   resize() {
     const { controller, video, container } = this;
+    // The first resize comes between controller creation and target loading.
+    if (controller && controller !== this.prepared) {
+      this.prepared = controller;
+      this.prepare(controller);
+    }
     if (!controller || !video?.videoWidth || !video.videoHeight) return;
     if (!container.clientWidth || !container.clientHeight) return;
     super.resize();
+  }
+
+  prepare(controller) {
+    // MindAR's async promise executor never propagates a failed download.
+    // Only hand it a valid result. Reject our own startup promise on failure.
+    controller.addImageTargets = (url) => new Promise((resolve) => {
+      loadTargets(controller, url).then(resolve, this.rejectStartup);
+    });
   }
 
   // Metadata alone can describe a temporary frame. Wait for an actual picture
@@ -20,7 +62,10 @@ export class ExhibitCamera extends MindARThree {
       await new Promise(requestAnimationFrame);
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue;
       if (width && height && width === video.videoWidth && height === video.videoHeight) {
-        return super._startAR();
+        return new Promise((resolve, reject) => {
+          this.rejectStartup = reject;
+          super._startAR().then(resolve, reject);
+        });
       }
       width = video.videoWidth;
       height = video.videoHeight;

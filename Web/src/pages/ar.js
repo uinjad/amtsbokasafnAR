@@ -20,8 +20,7 @@ const switchSlot = document.getElementById('ar-switch');
 
 // The language is chosen first, before the phone asks about the camera.
 intro.querySelector('.back').after(createLanguageSwitch());
-// Table mode shows what to do over the camera, and the rest once a house is there.
-document.querySelector('.ar-guide').hidden = tableMode;
+document.getElementById('guide-zoom').hidden = !tableMode;
 document.getElementById('guide-light').hidden = !nightEnabled;
 document.getElementById('guide-night').hidden = !nightEnabled;
 localize(() => {
@@ -30,6 +29,7 @@ localize(() => {
   document.querySelector('#guide-light strong').textContent = t('lightHint');
   document.querySelector('#guide-night span').textContent = t('nightHint');
   document.querySelector('#guide-turn span').textContent = t('turnHint');
+  document.querySelector('#guide-zoom span').textContent = t('zoomHint');
   document.getElementById('ar-hint').textContent = t('arHint');
   document.getElementById('ar-loading').textContent = t('arLoading');
   for (const back of document.querySelectorAll('.ar-back')) back.textContent = t('back');
@@ -56,17 +56,25 @@ function fallbackLinks() {
   ];
 }
 
-function showStatus(message) {
+function showStatus(message, retry = false) {
   const text = Object.assign(document.createElement('span'), { textContent: message });
   status.replaceChildren(text, ...fallbackLinks());
+  if (retry) status.append(link(location.href, t('reload')));
   status.hidden = false;
 }
 
-let notFoundTimer = null;
+let statusTimer = null;
+
+function waitForStatus(key, retry = false) {
+  clearTimeout(statusTimer);
+  status.hidden = true;
+  statusTimer = setTimeout(() => showStatus(t(key), retry), NOT_FOUND_DELAY_MS);
+}
 
 function waitForImage() {
-  clearTimeout(notFoundTimer);
-  notFoundTimer = setTimeout(() => showStatus(t('arNotFound')), NOT_FOUND_DELAY_MS);
+  shown = null;
+  switchSlot.replaceChildren();
+  waitForStatus('arNotFound');
 }
 
 // One switch per recognised image, so each keeps the state the visitor chose.
@@ -103,13 +111,16 @@ startButton.addEventListener('click', async () => {
   view.hidden = false;
   const onCameraError = (error) => {
     console.error('AR could not start', error);
-    clearTimeout(notFoundTimer);
+    clearTimeout(statusTimer);
+    shown = null;
     document.getElementById('ar-loading').classList.add('hidden');
     document.getElementById('ar-hint').classList.add('hidden');
-    showStatus(t('arCameraError'));
+    switchSlot.replaceChildren();
+    view.classList.add('ar-failed');
+    showStatus(t(error?.name === 'TrackerError' ? 'trackerError' : 'arCameraError'), true);
   };
   try {
-    waitForImage(); // runs from here, so a stalled start also shows the way out
+    waitForStatus('arLoading', true); // a stalled start also shows the way out
     // Loaded on demand: the tracker and its ML runtime are large.
     const { startAr } = await import('../ar/scene.js');
     ar = await startAr({
@@ -119,14 +130,19 @@ startButton.addEventListener('click', async () => {
       scanningSelector: '#ar-hint',
       onCameraError,
       onFound: (house) => {
-        clearTimeout(notFoundTimer);
+        clearTimeout(statusTimer);
         status.hidden = true;
         showSwitch(house);
+        if (!switches.has(house.id)) waitForStatus('slowModel', true);
       },
       onLost: waitForImage,
       onExhibit: (house, exhibit) => {
         switches.set(house.id, createVariantSwitch(house, exhibit));
-        showSwitch(house);
+        if (shown === house) {
+          clearTimeout(statusTimer);
+          status.hidden = true;
+          showSwitch(house);
+        }
       },
       onRoof: (house, controls) => {
         roofs.set(house.id, controls);
@@ -135,9 +151,12 @@ startButton.addEventListener('click', async () => {
       },
       onModelError: (house, error) => {
         console.error(`Model for ${house.id} failed to load`, error);
-        showStatus(t('modelError'));
+        if (shown !== house) return;
+        clearTimeout(statusTimer);
+        showStatus(t('modelError'), true);
       },
     });
+    if (!shown) waitForImage();
   } catch (error) {
     onCameraError(error);
   }

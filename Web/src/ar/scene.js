@@ -183,10 +183,6 @@ export async function startAr({
         },
         onLost() {
           searching = true;
-          for (const { roof } of exhibits) {
-            roof?.reset();
-            roof?.controls.close();
-          }
           loading.classList.add('hidden');
           guide.show(GUIDE_DELAY_MS);
           hintTimer = setTimeout(() => hint.classList.remove('hidden'), GUIDE_DELAY_MS);
@@ -276,8 +272,15 @@ export async function startAr({
   if (new URLSearchParams(location.search).get('debug') === 'camera') mindar.showSizes();
   try {
     await mindar.start();
-    mindar.watchSize(onCameraError);
+    mindar.watchSize((error) => {
+      renderer.setAnimationLoop(null);
+      night?.set(false);
+      clearTimeout(hintTimer);
+      guide?.hide();
+      onCameraError(error);
+    });
   } catch (error) {
+    guide?.hide();
     mindar.stop();
     throw error;
   }

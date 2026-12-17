@@ -27,6 +27,9 @@ export function createFollower({ scene, canvas, view, onFound, onLost }) {
   });
 
   function leave() {
+    const { roof } = current.exhibit ?? {};
+    roof?.reset();
+    roof?.controls.close();
     current.pose.visible = false;
     current = null;
     smoother.clear();
