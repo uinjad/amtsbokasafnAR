@@ -8,7 +8,7 @@
         "is": {
           "title": "Safnið bjó heima hjá honum",
           "text": "Fyrsti amtsbókavörðurinn hét Andreas Mohr. Hann fékk engin laun.",
-          "reveal": "Bækurnar fengu samt húsaskjól, hér, heima hjá honum."
+          "reveal": "Bækurnar fengu samt húsaskjól hér heima hjá honum."
         },
         "en": {
           "title": "The library lived with him",
@@ -22,13 +22,13 @@
         "normal": [0, 0, 1],
         "is": {
           "title": "Gjafir yfir hafið",
-          "text": "Margar fyrstu bókanna voru gjafir.",
-          "reveal": "Þær komu alla leið frá Danmörku, yfir hafið og inn fjörðinn."
+          "text": "Safnið fékk margar af fyrstu bókunum að gjöf.",
+          "reveal": "Margar þeirra komu alla leið frá Danmörku, yfir hafið og inn fjörðinn."
         },
         "en": {
           "title": "Gifts from across the sea",
-          "text": "Many of the first books were gifts.",
-          "reveal": "They came all the way from Denmark, over the sea and up the fjord."
+          "text": "The library received many of its first books as gifts.",
+          "reveal": "Many of those gifts came all the way from Denmark, over the sea and up the fjord."
         }
       },
       {
@@ -38,7 +38,7 @@
         "is": {
           "title": "Húsið sem stóð eftir",
           "text": "Árið 1901 brann heil röð húsa hér við götuna.",
-          "reveal": "Þetta stóð eftir. Það er elsta hús Akureyrar."
+          "reveal": "En þetta hús stóð eftir. Það er elsta hús Akureyrar."
         },
         "en": {
           "title": "The house that was left",
@@ -49,7 +49,7 @@
     ],
     "finale": {
       "is": {
-        "text": "Svo hætti Mohr, og safnið var á hrakhólum.",
+        "text": "Þegar Mohr hætti var safnið á hrakhólum.",
         "reveal": "Hvert fóru bækurnar?"
       },
       "en": {
@@ -66,7 +66,7 @@
         "normal": [0, 1, 0.6],
         "is": {
           "title": "Skáldið og þakið",
-          "text": "Skáldið Davíð Stefánsson var amtsbókavörður í 27 ár. Hann vildi ekki flatt þak og ekki „hús í hversdagslegum kassastíl“.",
+          "text": "Skáldið Davíð Stefánsson var amtsbókavörður í 27 ár. Hann vildi hvorki flatt þak né „hús í hversdagslegum kassastíl“.",
           "reveal": "Þakið varð flatt. Og það hefur oft valdið vandræðum."
         },
         "en": {
@@ -110,7 +110,7 @@
       "next": "brekkugata-17-2004",
       "is": {
         "text": "Húsið þótti glæsilegt.",
-        "reveal": "Og varð of lítið."
+        "reveal": "En svo varð það of lítið."
       },
       "en": {
         "text": "People found it magnificent.",
@@ -126,7 +126,7 @@
         "normal": [0, 0, 1],
         "is": {
           "title": "25 tillögur, 17 ár",
-          "text": "Árið 1987 var ákveðið að stækka safnið. 25 tillögur bárust og Guðmundur Jónsson vann.",
+          "text": "Árið 1987 var ákveðið að byggja við safnið. Alls bárust 25 tillögur og Guðmundur Jónsson vann keppnina.",
           "reveal": "Viðbyggingin var tekin í notkun í mars 2004."
         },
         "en": {
@@ -141,7 +141,7 @@
         "normal": [0, 0, 1],
         "is": {
           "title": "Eitt eintak af hverri bók",
-          "text": "Af hverri bók sem prentuð er á Íslandi á eintak að koma hingað.",
+          "text": "Hingað á að berast eintak af hverri bók sem prentuð er á Íslandi.",
           "reveal": "Líka af þeim sem enginn les."
         },
         "en": {
@@ -156,8 +156,8 @@
         "normal": [0, 0, 1],
         "is": {
           "title": "Þú ert hér",
-          "text": "Bækurnar fluttu hús úr húsi í 140 ár.",
-          "reveal": "Nú stendur þú inni hjá þeim."
+          "text": "Í 140 ár voru bækurnar fluttar úr húsi í hús.",
+          "reveal": "Nú ertu heima hjá þeim."
         },
         "en": {
           "title": "You are here",
