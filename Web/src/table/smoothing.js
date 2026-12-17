@@ -2,21 +2,18 @@
 //
 // Works on what the eye sees: the direction to the picture, its distance (both
 // relative, so the numbers suit every size on the screen) and its rotation. A
-// measurement arrives 15-30 times a second, `sample` is called for every drawn
-// frame. The speed tells rest from movement: a trembling hand goes to and fro and
-// has almost none, a moving phone has it at once.
+// measurement arrives at an uneven rate; `sample` runs every drawn frame.
 import { Quaternion, Vector3 } from 'three';
 
-// `rest`: cutoff in Hz when still. From `slow` to `fast` (units per second) the
-// filter opens up to FOLLOW_HZ.
-const SIDE = { rest: 0.8, slow: 0.012, fast: 0.05 };
-const DEPTH = { rest: 0.5, slow: 0.03, fast: 0.12 };
-const TURN = { rest: 0.5, slow: 0.06, fast: 0.3 };
-const FOLLOW_HZ = 22; // cutoff while moving
-const SPEED_HZ = 1.4; // smoothing of the speed itself
-const LEAD_SECONDS = 0.035; // moving: shown this much ahead, against the delay
+// Displacements, independent of camera frame rate. Side is in focal lengths,
+// depth is a log ratio and turn is approximately radians.
+const SIDE = { quiet: 0.004, follow: 0.017 };
+const DEPTH = { quiet: 0.013, follow: 0.055 };
+const TURN = { quiet: 0.045, follow: 0.16 };
+const REST_HZ = 0.35;
+const FOLLOW_HZ = 10;
 
-const FRAME_SECONDS = 0.02; // spreads the step between two measurements
+const FRAME_SECONDS = 0.035; // spreads the step between two measurements
 const JOIN_SECONDS = 0.11; // the same after the picture was lost and found again
 
 const share = (hertz, seconds) => 1 - Math.exp(-2 * Math.PI * hertz * seconds);
@@ -25,34 +22,57 @@ const ramp = (x) => {
   return t * t * (3 - 2 * t);
 };
 
-// A filter for a vector of numbers. `goal` is the filtered value, `ahead` the same
-// moved on by its speed.
-function createFilter({ rest, slow, fast }, size) {
+// Only open up for displacement shared by two measurements. A velocity
+// estimate from one noisy frame used to amplify that noise on fast cameras.
+function createFilter({ quiet, follow }, size) {
   const goal = new Array(size).fill(0);
-  const ahead = new Array(size).fill(0);
+  const previousDelta = new Array(size).fill(0);
   const last = new Array(size).fill(0);
-  const speed = new Array(size).fill(0);
+  const previousStep = new Array(size).fill(0);
+  let noise = 0;
+  let moving = 0;
   return {
-    ahead,
+    goal,
     reset(values) {
+      moving = 0;
+      noise = 0;
       for (let i = 0; i < size; i += 1) {
-        goal[i] = values[i];
-        ahead[i] = values[i];
         last[i] = values[i];
-        speed[i] = 0;
+        previousStep[i] = 0;
+        goal[i] = values[i];
+        previousDelta[i] = 0;
       }
     },
     add(values, seconds) {
-      const part = share(SPEED_HZ, seconds);
+      let squared = 0;
+      let dot = 0;
+      let stepDot = 0;
       for (let i = 0; i < size; i += 1) {
-        speed[i] += ((values[i] - last[i]) / seconds - speed[i]) * part;
+        const step = values[i] - last[i];
+        stepDot += step * previousStep[i];
+        previousStep[i] = step;
         last[i] = values[i];
+        const delta = values[i] - goal[i];
+        squared += delta * delta;
+        dot += delta * previousDelta[i];
+        previousDelta[i] = delta;
       }
-      const moving = ramp((Math.hypot(...speed) - slow) / (fast - slow));
-      const gain = share(rest + (FOLLOW_HZ - rest) * moving, seconds);
+      const distance = Math.sqrt(squared);
+      // Successive steps in opposite directions estimate the shake on this
+      // camera. Widen the quiet zone briefly, separately for each channel.
+      const reversal = Math.sqrt(Math.max(0, -stepDot));
+      noise = Math.max(noise * Math.exp(-seconds / 0.45), Math.min(follow, reversal));
+      // Release gradually so catching up never looks like a sudden stop.
+      moving *= Math.exp(-seconds / 0.09);
+      if (distance < quiet * 0.2) return;
+      // Project the previous offset onto the current direction. A lone large
+      // jump must be confirmed before it can displace the exhibit.
+      const shared = Math.min(distance, Math.max(0, dot / distance));
+      if (distance > 2 * follow + 2 * shared) return;
+      moving = Math.max(moving, ramp((shared - quiet - 0.75 * noise) / (follow - quiet)));
+      const gain = share(REST_HZ + (FOLLOW_HZ - REST_HZ) * moving, seconds);
       for (let i = 0; i < size; i += 1) {
         goal[i] += (values[i] - goal[i]) * gain;
-        ahead[i] = goal[i] + speed[i] * LEAD_SECONDS * moving;
       }
     },
   };
@@ -77,7 +97,7 @@ export function createSmoother() {
     measure(position, rotation, now, isNewStart = false) {
       const sides = [position.x / -position.z, position.y / -position.z];
       const depths = [Math.log(-position.z)];
-      measured.copy(rotation);
+      measured.copy(rotation).normalize();
       // q and -q are the same rotation: keep to the side of the last one. Doubled,
       // the numbers are radians.
       if (measuredAt !== null && measured.dot(wanted) < 0) measured.set(-measured.x, -measured.y, -measured.z, -measured.w);
@@ -98,7 +118,7 @@ export function createSmoother() {
         depth.add(depths, seconds);
         turn.add(turns, seconds);
       }
-      wanted.fromArray(turn.ahead).normalize();
+      wanted.fromArray(turn.goal).normalize();
       measuredAt = now;
     },
 
@@ -107,8 +127,8 @@ export function createSmoother() {
       joining = Math.max(0, joining - seconds / 0.5);
       const time = FRAME_SECONDS + (JOIN_SECONDS - FRAME_SECONDS) * joining;
       const part = 1 - Math.exp(-seconds / time);
-      shown.side = shown.side.map((value, i) => value + (side.ahead[i] - value) * part);
-      shown.depth += (depth.ahead[0] - shown.depth) * part;
+      for (let i = 0; i < 2; i += 1) shown.side[i] += (side.goal[i] - shown.side[i]) * part;
+      shown.depth += (depth.goal[0] - shown.depth) * part;
       shown.rotation.slerp(wanted, part);
       const distance = Math.exp(shown.depth);
       position.set(shown.side[0] * distance, shown.side[1] * distance, -distance);

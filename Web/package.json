@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "validate": "node scripts/validate-data.mjs",
-    "check": "node scripts/validate-data.mjs && vite build",
+    "check": "node scripts/validate-data.mjs && node scripts/test-smoothing.mjs && vite build",
     "qr": "node scripts/make-qr.mjs"
   },
   "devDependencies": {

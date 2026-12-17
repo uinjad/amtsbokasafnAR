@@ -6,7 +6,7 @@ import { createSmoother } from './smoothing.js';
 
 const HOLD_SECONDS = 2; // the exhibit stays where it was
 const FADE_SECONDS = 0.45; // then it fades
-const GAP_SECONDS = 0.2; // longer without a measurement counts as found again
+const GAP_SECONDS = 0.6; // tolerate slow tracking and dropped video frames
 
 /**
  * `places`: Map from target index to { pose, house, exhibit }. `onPose` goes to
@@ -51,6 +51,10 @@ export function createFollower({ scene, canvas, view, onFound, onLost }) {
       const now = performance.now() / 1000;
       const place = places.get(index);
       if (!place) return;
+      // Discard invalid poses before switching exhibits or taking log(-z).
+      const norm = measuredRotation.lengthSq();
+      if (measuredPosition.z >= 0 || !Number.isFinite(measuredPosition.lengthSq())) return;
+      if (!Number.isFinite(norm) || norm === 0 || !Number.isFinite(width) || width <= 0) return;
       const isNew = place !== current;
       if (isNew) {
         if (current) leave();

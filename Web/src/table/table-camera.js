@@ -63,7 +63,9 @@ export class TableCamera extends ExhibitCamera {
       if (type !== 'updateMatrix' || !worldMatrix || !controller.trackingStates[targetIndex].isTracking) return;
       matrix.fromArray(worldMatrix).multiply(this.postMatrixs[targetIndex]);
       matrix.decompose(position, rotation, scale);
-      this.onPose(targetIndex, position, rotation, scale.x);
+      // One unit is the fixed width of the picture. Matrix noise must not
+      // resize the exhibit independently of its smoothed distance.
+      this.onPose(targetIndex, position, rotation, controller.markerDimensions[targetIndex][0]);
     };
   }
 }
