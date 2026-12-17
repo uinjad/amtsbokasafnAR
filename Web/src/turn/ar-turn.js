@@ -2,6 +2,7 @@
 // beside it on the screen.
 import { Vector3 } from 'three';
 import { turnTable } from '../ar/placement.js';
+import { tableMode } from '../table/mode.js';
 import { createTurnButtons, createTurner } from './turn.js';
 
 const SIZE = 46;
@@ -27,7 +28,8 @@ export function createArTurn({ container, camera }) {
     const { top: shift } = container.getBoundingClientRect(); // raised by an open text
     const slab = shift + ((1 - corner.y) / 2) * container.clientHeight;
     const lowest = bottom.getBoundingClientRect().top - SIZE - 8;
-    const wanted = Math.round(Math.max(72, Math.min(slab - SIZE, lowest)));
+    // On a table the house fills the width: the buttons stay low, near the thumbs.
+    const wanted = tableMode ? Math.round(lowest) : Math.round(Math.max(72, Math.min(slab - SIZE, lowest)));
     if (top !== null && Math.abs(wanted - top) < MOVE_PX && top <= lowest) return;
     top = wanted;
     for (const button of buttons) button.style.transform = `translateY(${top}px)`;

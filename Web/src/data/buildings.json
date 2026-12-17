@@ -8,6 +8,7 @@
     "plaque": "models/plaques/laxdalshus.glb",
     "chimney": "REC_Chimney",
     "scaleDenominator": 16,
+    "buildingWidth": 13.6,
     "targetIndex": 0,
     "reconstructed": false,
     "text": "[DRÖG]"
@@ -97,6 +98,7 @@
     "model": "models/brekkugata-17.glb",
     "plaque": "models/plaques/brekkugata-17.glb",
     "scaleDenominator": 80,
+    "buildingWidth": 67,
     "variants": ["brekkugata-17", "brekkugata-17-2004"],
     "targetIndex": null,
     "reconstructed": false,
@@ -110,6 +112,7 @@
     "model": "models/brekkugata-17-2004.glb",
     "plaque": "models/plaques/brekkugata-17-2004.glb",
     "scaleDenominator": 80,
+    "buildingWidth": 67,
     "variants": ["brekkugata-17", "brekkugata-17-2004"],
     "targetIndex": 1,
     "reconstructed": false,

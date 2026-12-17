@@ -4,6 +4,7 @@
 // 1 unit wide and `aspect` (height / width) units tall. Y points up, Z points
 // out of the image towards the visitor.
 import { STAND } from '../exhibit.js';
+import { turnFlat } from '../table/layout.js';
 
 export const PLACEMENT = {
   // Width of the slab in image widths. The house is narrower than the slab, so
@@ -31,6 +32,10 @@ const SLAB_CENTRE = (STAND.front - STAND.back) / 2;
 const HALF_DEPTH = (STAND.front + STAND.back) / 2;
 
 export function turnTable(table, angle) {
+  if (table.userData.flat) {
+    turnFlat(table, angle); // table mode
+    return;
+  }
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   const reach = Math.abs(sin) * (STAND.width / 2) + Math.abs(cos) * HALF_DEPTH;

@@ -3,6 +3,8 @@
 // scene.js only creates it, adds exhibits and calls update().
 import { Box3, Color, Matrix4, Vector3, Vector4 } from 'three';
 import { STAND } from '../exhibit.js';
+import { createTableSky } from '../table/sky.js';
+import { tableMode } from '../table/mode.js';
 import { createArLights } from '../stories/ar-lights.js';
 import { createAurora } from './aurora.js';
 import { GLASS_MATERIAL, createNightTimeline } from './night.js';
@@ -231,7 +233,9 @@ export function createArNight({ scene, camera, renderer, container }) {
       adopt(entry);
       const toExhibit = new Matrix4().copy(group.matrixWorld).invert();
       const top = new Box3().setFromObject(group).applyMatrix4(toExhibit).max.y;
-      entry.aurora = createAurora(Math.max(top + 0.02, AURORA_BOTTOM), still.matches);
+      entry.aurora = tableMode
+        ? createTableSky(still.matches)
+        : createAurora(Math.max(top + 0.02, AURORA_BOTTOM), still.matches);
       group.add(entry.aurora.group, entry.weather.group);
       exhibits.push(entry);
       return {

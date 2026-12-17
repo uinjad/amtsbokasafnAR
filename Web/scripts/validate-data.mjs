@@ -45,6 +45,11 @@ houses.forEach((house, index) => {
     errors.push(`${name}: "scaleDenominator" must be a positive number`);
   }
 
+  // Width of the building without its grounds, in metres: sets the size in table mode.
+  if (house.targetIndex !== null && !(house.buildingWidth > 0)) {
+    errors.push(`${name}: "buildingWidth" must be a positive number for a house with a picture`);
+  }
+
   if (typeof house.id === 'string') {
     if (!ID_PATTERN.test(house.id)) errors.push(`${name}: "id" must match ${ID_PATTERN}`);
     if (ids.has(house.id)) errors.push(`${name}: duplicate "id"`);

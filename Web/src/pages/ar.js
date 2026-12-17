@@ -4,6 +4,7 @@ import { houses, isAvailable, variantsOf } from '../data/houses.js';
 import { localize, setPageHeading, t } from '../i18n/index.js';
 import { createLanguageSwitch } from '../i18n/language-switch.js';
 import { createNightSwitch, nightEnabled } from '../night/night.js';
+import { tableMode } from '../table/mode.js';
 import { createVariantSwitch } from '../variant-switch.js';
 
 // Without a recognised image for this long, the visitor gets another way in.
@@ -19,6 +20,8 @@ const switchSlot = document.getElementById('ar-switch');
 
 // The language is chosen first, before the phone asks about the camera.
 intro.querySelector('.back').after(createLanguageSwitch());
+// Table mode shows what to do over the camera, and the rest once a house is there.
+document.querySelector('.ar-guide').hidden = tableMode;
 document.getElementById('guide-light').hidden = !nightEnabled;
 document.getElementById('guide-night').hidden = !nightEnabled;
 localize(() => {
@@ -45,7 +48,8 @@ function fallbackLinks() {
     const first = variantsOf(house).find((variant) => tracked.includes(variant)) ?? house;
     return first === house;
   });
-  const direct = buildings.length > 3 ? [] : buildings;
+  // In table mode the message must leave room for the guide above it.
+  const direct = buildings.length > 3 || tableMode ? [] : buildings;
   return [
     ...direct.map((house) => link(`house.html?id=${encodeURIComponent(house.id)}`, house.title)),
     link('index.html', t('arToList')),

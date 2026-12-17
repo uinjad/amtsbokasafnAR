@@ -16,6 +16,10 @@
   font-size: 0.92rem;
 }
 
+.ar-guide[hidden] {
+  display: none;
+}
+
 .ar-guide li:not([hidden]) {
   display: grid;
   grid-template-columns: 2rem 1fr;

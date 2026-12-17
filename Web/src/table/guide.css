@@ -1,0 +1,182 @@
+.ar-table-guide {
+  position: absolute;
+  inset: 4rem 0 9rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.ar-table-guide[hidden] {
+  display: none;
+}
+
+.ar-table-guide.is-shown {
+  opacity: 0.86;
+}
+
+/* Light lines with a dark edge: readable on a white wall and on a dark table. */
+.ar-table-guide svg {
+  width: min(84vw, 26rem);
+  height: 100%;
+  max-height: 30rem;
+  overflow: visible;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px #000a);
+}
+
+.guide-table path {
+  fill: #ffffff24;
+  stroke: #ffffff8c;
+}
+
+.guide-picture .paper {
+  fill: #fffaf0e0;
+  stroke: #fff;
+}
+
+.guide-picture .print {
+  fill: #b9cad3;
+  stroke: #54697a;
+  stroke-width: 2;
+}
+
+.guide-house path {
+  stroke: #1b242c;
+  stroke-width: 2;
+}
+
+.guide-house .front {
+  fill: #41525f;
+}
+
+.guide-house .side {
+  fill: #2d3b46;
+}
+
+.guide-house .roof {
+  fill: #6d7f8c;
+}
+
+.guide-house .roof-edge,
+.guide-house .door {
+  fill: #fff;
+}
+
+.guide-house .window {
+  fill: #ffc766;
+}
+
+.guide-phone rect {
+  fill: #0a12181f;
+  stroke-width: 8;
+}
+
+.guide-phone path {
+  stroke-width: 5;
+}
+
+.guide-frame {
+  stroke: #ffd48a;
+  stroke-width: 6;
+}
+
+.guide-house {
+  transform-origin: 150px 262px;
+}
+
+.guide-frame {
+  transform-origin: 150px 230px;
+}
+
+/* While there is no house: nothing to switch, and one message at a time. */
+.is-searching #ar-switch,
+.is-searching .ar-status:not([hidden]) ~ .ar-message,
+.is-searching .ar-message:has(~ .ar-status:not([hidden])) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-phone {
+    animation: guide-phone 4s infinite;
+  }
+
+  .guide-frame {
+    animation: guide-frame 4s infinite;
+  }
+
+  .guide-house {
+    animation: guide-house 4s infinite;
+  }
+}
+
+@keyframes guide-phone {
+  0% {
+    opacity: 0;
+    transform: translate(130px, 70px) rotate(14deg);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  36%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes guide-frame {
+  0%,
+  37% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+  43% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  47%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes guide-house {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.9, 0);
+  }
+  52% {
+    opacity: 1;
+  }
+  64% {
+    transform: scale(1, 1.07);
+  }
+  69%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
