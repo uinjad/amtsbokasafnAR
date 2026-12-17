@@ -11,6 +11,7 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 
 const FLAKES = 200;
@@ -30,6 +31,7 @@ const snowVertex = /* glsl */ `
   uniform float uFall;
   uniform float uDrift;
   uniform float uTime;
+  uniform vec4 uRooms; // half width, half depth, sine and cosine of the turn
   attribute vec4 aFlake; // start in the box (0-1) and a random number
   varying float vAlpha;
   ${POINT_SIZE}
@@ -43,7 +45,11 @@ const snowVertex = /* glsl */ `
     // Soft at every side of the box, and gone before it reaches the slab.
     vAlpha = smoothstep(0.0, 0.12, p.y) * smoothstep(1.0, 0.8, p.y)
            * smoothstep(0.0, 0.12, p.x) * smoothstep(1.0, 0.88, p.x);
-    vec4 view = modelViewMatrix * vec4((p.x - 0.5) * 1.5, 0.045 + p.y * 1.05, -0.4 + p.z * 0.95, 1.0);
+    vec3 place = vec3((p.x - 0.5) * 1.5, 0.045 + p.y * 1.05, -0.4 + p.z * 0.95);
+    // Nothing falls into rooms without a roof.
+    vec2 plan = vec2(place.x * uRooms.w - place.z * uRooms.z, place.x * uRooms.z + place.z * uRooms.w);
+    if (abs(plan.x) < uRooms.x && abs(plan.y) < uRooms.y) vAlpha = 0.0;
+    vec4 view = modelViewMatrix * vec4(place, 1.0);
     gl_Position = projectionMatrix * view;
     float size = pixels(mix(0.006, 0.011, fract(aFlake.w * 7.0)), view);
     gl_PointSize = max(size, 2.0);
@@ -134,6 +140,7 @@ export function createWeather(renderer) {
     uDrift: { value: 0 },
     uTime: { value: 0 },
     uLevel: { value: 0 },
+    uRooms: { value: new Vector4(0, 0, 0, 1) },
   };
   const smokeUniforms = {
     uScreen: screen,
@@ -157,6 +164,10 @@ export function createWeather(renderer) {
     setChimney(top) {
       smoke.visible = top !== null;
       if (top) smoke.position.copy(top);
+    },
+    // Open rooms of this half width and depth, turned by `angle`; 0, 0 for none.
+    setRooms(halfWidth, halfDepth, angle) {
+      snowUniforms.uRooms.value.set(halfWidth, halfDepth, Math.sin(angle), Math.cos(angle));
     },
     update(dim, seconds) {
       time += seconds;

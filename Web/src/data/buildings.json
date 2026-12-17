@@ -9,6 +9,17 @@
     "chimney": "REC_Chimney",
     "scaleDenominator": 16,
     "buildingWidth": 13.6,
+    "interior": {
+      "model": "models/interiors/laxdalshus.glb",
+      "lift": [
+        "Roof", "REC_Chimney", "REC_Chimney_Boards",
+        "Dormer_East", "Dormer_West_1", "Dormer_West_2",
+        "Bargeboards_North", "Bargeboards_South",
+        "Window_North_East", "Window_North_Middle", "Window_North_Top", "Window_North_West",
+        "Window_South_East", "Window_South_Middle", "Window_South_Top", "Window_South_West"
+      ],
+      "cut": { "height": 2.39, "nodes": ["Wall_North", "Wall_South"] }
+    },
     "targetIndex": 0,
     "reconstructed": false,
     "text": "[DRÖG]"

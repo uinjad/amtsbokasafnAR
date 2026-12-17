@@ -8,6 +8,8 @@ import { nightEnabled } from '../night/night.js';
 import { STAND, houseScale } from '../exhibit.js';
 import { createFollower } from '../table/follow.js';
 import { createGuide } from '../table/guide.js';
+import { createRoof } from '../table/roof.js';
+import { createRoofButton } from '../table/roof-button.js';
 import { createTableLayout } from '../table/layout.js';
 import { tableMode } from '../table/mode.js';
 import { TableCamera } from '../table/table-camera.js';
@@ -17,6 +19,7 @@ import { createPlaqueTexture } from './plaque.js';
 
 // After an exhibit has faded (2.5 s without its picture), before the guide returns.
 const GUIDE_DELAY_MS = 1500;
+const ROOM_DEPTH = 3.3; // half the depth of the rooms with their walls, metres of the house
 
 let loader = null;
 const models = new Map();
@@ -107,7 +110,7 @@ async function buildExhibit(house, aspect, maxAnisotropy) {
 
   await load(house);
   show(house);
-  return { group, table, layout, load, show };
+  return { group, table, layout, load, show, modelOf: (state) => states.get(state.id).parts[0] };
 }
 
 function addLights(scene) {
@@ -133,6 +136,7 @@ export async function startAr({
   onExhibit,
   onModelError,
   onCameraError,
+  onRoof,
 }) {
   const mindar = tableMode
     ? new TableCamera({
@@ -179,6 +183,10 @@ export async function startAr({
         },
         onLost() {
           searching = true;
+          for (const { roof } of exhibits) {
+            roof?.reset();
+            roof?.controls.close();
+          }
           loading.classList.add('hidden');
           guide.show(GUIDE_DELAY_MS);
           hintTimer = setTimeout(() => hint.classList.remove('hidden'), GUIDE_DELAY_MS);
@@ -200,6 +208,7 @@ export async function startAr({
           loading.classList.add('hidden');
           if (!place.revealed) onExhibit(house, shown);
           place.revealed = true;
+          if (house.interior) addRoof(house, exhibit).catch(() => {}); // no rooms, no button
         };
         place.exhibit = exhibit;
         if (place.pose.visible) place.reveal();
@@ -211,6 +220,30 @@ export async function startAr({
         loading.classList.add('hidden');
         onModelError(house, error);
       });
+  }
+
+  // The rooms come after the house is on the screen, so they delay nothing.
+  async function addRoof(house, exhibit) {
+    if (exhibit.roofLoading) return;
+    exhibit.roofLoading = true;
+    try {
+      const interior = await loadModel(house.interior.model);
+      const scale = houseScale(house);
+      const plan = [(house.buildingWidth / 2) * scale, ROOM_DEPTH * scale];
+      const roof = createRoof({
+        house: exhibit.modelOf(house),
+        interior,
+        settings: { ...house.interior, plan },
+      });
+      await roof.warmUp(renderer, camera, scene);
+      exhibit.roof = roof;
+      const controls = createRoofButton((isOpen) => roof.set(isOpen));
+      roof.controls = controls;
+      onRoof(house, controls);
+    } catch (error) {
+      exhibit.roofLoading = false; // try again next time
+      throw error;
+    }
   }
 
   for (const house of tableMode ? houses : []) places.set(house, follower.add(house.targetIndex, house));
@@ -256,6 +289,7 @@ export async function startAr({
   renderer.setAnimationLoop((now) => {
     const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
     follower?.update(seconds);
+    for (const { roof } of exhibits) roof?.update(seconds, night?.lamps ?? 0);
     turn.update(exhibits.find(({ group }) => group.parent.visible) ?? null, seconds);
     night?.update(seconds);
     last = now;

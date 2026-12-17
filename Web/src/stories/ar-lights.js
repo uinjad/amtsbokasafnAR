@@ -28,6 +28,7 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
       button: buttons[index],
       position: new Vector3(...story.at).multiplyScalar(scale).setY(story.at[1] * scale + STAND.height),
       normal: new Vector3(...story.normal),
+      node: story.node,
     }));
   }
 
@@ -67,13 +68,14 @@ export function createArLights({ container, camera, onOpen, onFinish }) {
     update(exhibit, seconds) {
       let hasLight = false;
       if (exhibit) {
-        const { table, house: shownHouse } = exhibit;
+        const { table, house: shownHouse, exhibit: { roof } } = exhibit;
         setHouse(shownHouse);
-        for (const { button, position, normal } of lights) {
+        for (const { button, position, normal, node } of lights) {
           world.copy(position).applyMatrix4(table.matrixWorld);
           // The camera is in the origin. A side turned away hides its light.
           direction.copy(normal).transformDirection(table.matrixWorld);
-          const visible = direction.dot(world) < -0.12 * world.length();
+          const isAway = roof?.way > 0 && roof.lifts(node);
+          const visible = !isAway && direction.dot(world) < -0.12 * world.length();
           button.style.visibility = visible ? '' : 'hidden';
           if (!visible) continue;
           const [x, y] = project();

@@ -202,6 +202,10 @@ export function createArNight({ scene, camera, renderer, container }) {
   }
 
   return {
+    get lamps() {
+      return timeline.lamps;
+    },
+
     set(night) {
       timeline.set(night);
       sound.setNight(night);
@@ -214,6 +218,7 @@ export function createArNight({ scene, camera, renderer, container }) {
       const entry = {
         group,
         table,
+        exhibit, // gets a `roof` later, if the house has rooms
         uniforms: {
           uToExhibit: { value: new Matrix4() },
           uLamps: { value: timeline.lamps },
@@ -258,7 +263,10 @@ export function createArNight({ scene, camera, renderer, container }) {
         table.updateWorldMatrix(true, false);
         uniforms.uToExhibit.value.copy(table.matrixWorld).invert();
         // Smoke rises where the chimney is now, but drifts with the wind as before.
-        if (chimneyTop) weather.setChimney(smokeAt.copy(chimneyTop).applyMatrix4(table.matrix));
+        const { roof } = active.exhibit;
+        const isOpen = roof?.way > 0;
+        if (roof) weather.setRooms(...(isOpen ? roof.plan : [0, 0]), table.rotation.y);
+        if (chimneyTop) weather.setChimney(isOpen ? null : smokeAt.copy(chimneyTop).applyMatrix4(table.matrix));
         uniforms.uSweep.value = Math.min(1, uniforms.uSweep.value + seconds / SWEEP_SECONDS);
         active.flare = Math.min(1, active.flare + seconds / FLARE_SECONDS);
         uniforms.uFlare.value = Math.sin(Math.PI * active.flare) ** 2;

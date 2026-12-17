@@ -71,15 +71,29 @@ function waitForImage() {
 
 // One switch per recognised image, so each keeps the state the visitor chose.
 const switches = new Map();
+const roofs = new Map(); // buttons of houses with rooms inside, table mode
+let shown = null;
 // One night switch for all images: the room around them is the same.
 let ar = null;
 const nightSwitch = nightEnabled ? createNightSwitch((night) => ar?.setNight(night)) : null;
 if (nightSwitch) switchSlot.className = 'switch-row';
 
 function showSwitch(house) {
+  shown = house;
   const ready = switches.has(house.id); // the model is on the stand
-  const elements = ready ? [switches.get(house.id), nightSwitch] : [];
+  const roof = roofs.get(house.id);
+  const elements = ready ? [switches.get(house.id), nightSwitch, roof?.button] : [];
+  document.querySelector('.roof-note')?.remove();
+  if (roof) switchSlot.before(roof.note);
   switchSlot.replaceChildren(...elements.filter(Boolean));
+}
+
+// The rooms are at their best by candlelight: by day the night button glows once.
+function offerNight(roofButton) {
+  const button = nightSwitch?.lastElementChild;
+  if (!roofButton.classList.contains('is-open') || !button || button.getAttribute('aria-pressed') === 'true') return;
+  button.classList.add('is-hinted');
+  button.addEventListener('animationend', () => button.classList.remove('is-hinted'), { once: true });
 }
 
 // iOS opens the camera only after a user gesture, hence the start button.
@@ -113,6 +127,11 @@ startButton.addEventListener('click', async () => {
       onExhibit: (house, exhibit) => {
         switches.set(house.id, createVariantSwitch(house, exhibit));
         showSwitch(house);
+      },
+      onRoof: (house, controls) => {
+        roofs.set(house.id, controls);
+        if (shown === house) showSwitch(house);
+        controls.button.addEventListener('click', () => offerNight(controls.button));
       },
       onModelError: (house, error) => {
         console.error(`Model for ${house.id} failed to load`, error);

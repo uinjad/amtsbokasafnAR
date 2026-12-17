@@ -122,6 +122,21 @@ function readNodes(path) {
   );
 }
 
+// `interior`: rooms under a roof that opens (table mode).
+for (const house of houses) {
+  const { id: name, interior } = house ?? {};
+  if (!interior) continue;
+  if (house.variants) errors.push(`${name}: "interior" is not supported together with "variants"`);
+  if (typeof interior.model !== 'string' || !existsSync(resolve(root, 'public', interior.model))) {
+    errors.push(`${name}: "interior.model" must be an existing file in public/`);
+  }
+  if (!(interior.cut?.height > 0)) errors.push(`${name}: "interior.cut.height" must be a positive number`);
+  const nodes = readNodes(house.model);
+  for (const node of [...(interior.lift ?? []), ...(interior.cut?.nodes ?? [])]) {
+    if (!nodes.has(node)) errors.push(`${name}: interior node "${node}" is not in the model`);
+  }
+}
+
 // Interface texts: both languages have the same keys, all filled in.
 const [base, other] = ['is', 'en'].map((language) =>
   JSON.parse(readFileSync(resolve(root, `src/i18n/${language}.json`), 'utf8')),
